@@ -2,7 +2,7 @@ import {
   doc,
   getDoc,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-import { db } from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
 
 const DB_NAME = "ChatDF_LocalDatabase";
 const DB_VERSION = 1;
@@ -83,6 +83,11 @@ async function saveProfileToIDB(profileData) {
  * Procura os dados oficiais na coleção /users do Firestore.
  */
 async function fetchProfileFromFirestore(uid) {
+  // Visitantes deslogados não consultam /users para evitar erro de permissão no Firestore
+  if (!auth.currentUser) {
+    return null;
+  }
+
   try {
     const docRef = doc(db, "users", uid);
     const snap = await getDoc(docRef);
@@ -115,7 +120,9 @@ async function fetchProfileFromFirestore(uid) {
       cachedAt: Date.now(),
     };
   } catch (err) {
-    console.error(`Erro ao obter perfil remoto do utilizador (${uid}):`, err);
+    if (err.code !== "permission-denied") {
+      console.error(`Erro ao obter perfil remoto do utilizador (${uid}):`, err);
+    }
     return null;
   }
 }

@@ -7,8 +7,12 @@ import { showToast } from "./ui.js";
 import { formatarAutorVipChat } from "./vip.js";
 
 // ========================= CACHE LOCAL ONLINE =========================
+// ========================= CACHE LOCAL ONLINE =========================
 const ONLINE_USERS_CACHE_KEY = "chatdf_online_users_cache";
-const DEFAULT_AVATAR = "./img/avatar.png";
+const isSubfolder =
+  window.location.pathname.includes("/salas/") ||
+  window.location.pathname.includes("/uso/");
+const DEFAULT_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
 
 function sanitizeAvatar(avatar) {
   if (!avatar || typeof avatar !== "string") {
@@ -17,7 +21,14 @@ function sanitizeAvatar(avatar) {
 
   const trimmed = avatar.trim();
 
-  if (trimmed.includes("127.0.0.1") || trimmed.includes("localhost")) {
+  if (
+    trimmed.includes("127.0.0.1") ||
+    trimmed.includes("localhost") ||
+    trimmed === "avatar.png" ||
+    trimmed === "/avatar.png" ||
+    trimmed === "img/avatar.png" ||
+    trimmed === "./img/avatar.png"
+  ) {
     return DEFAULT_AVATAR;
   }
 
@@ -81,7 +92,7 @@ function buildOnlineUserItem(user) {
 
   item.innerHTML = `
     <div class="message-avatar-wrap avatar-wrapper position-relative d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; flex-shrink: 0;">
-      <img src="${avatar}" alt="" onerror="this.src='./img/avatar.png'" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+      <img src="${avatar}" alt="" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
       <div class="avatar-frame position-absolute rounded-circle ${moldura && moldura !== "none" ? moldura : "d-none"}" style="top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; pointer-events: none; z-index: 2;"></div>
       <span class="status-dot"></span>
     </div>

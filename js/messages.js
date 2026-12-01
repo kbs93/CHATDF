@@ -37,7 +37,7 @@ const currentMountedRoom = null;
 const currentMountedChat = null;
 const MESSAGES_CACHE_PREFIX = "chatdf_messages_cache_v1:";
 const USER_AREA_CACHE_KEY = "chatdf_user_area_cache";
-const DEFAULT_AVATAR = "./img/avatar.png";
+const DEFAULT_AVATAR = "../img/avatar.png";
 const ROOM_ALIASES = {
   "Bate papo Geral": "geral",
   geral: "geral",
@@ -102,17 +102,17 @@ const ultimaDenunciaTime = 0;
 Sanitiza o avatar do usuário, aplicando o avatar padrão caso a foto seja inválida ou um link local
 ======================================================================================================== */
 function sanitizeMessageAvatar(photo) {
-  /*====================================================================================================
-Verifica se a foto é nula ou não é uma string válida
-======================================================================================================== */
   if (!photo || typeof photo !== "string") return DEFAULT_AVATAR;
 
   const trimmed = photo.trim();
 
-  /*====================================================================================================
-Bloqueia URLs de ambiente local (localhost/127.0.0.1) para evitar quebras no ambiente de produção
-======================================================================================================== */
-  if (trimmed.includes("127.0.0.1") || trimmed.includes("localhost")) {
+  if (
+    trimmed.includes("127.0.0.1") ||
+    trimmed.includes("localhost") ||
+    trimmed === "avatar.png" ||
+    trimmed === "/avatar.png" ||
+    trimmed === "img/avatar.png"
+  ) {
     return DEFAULT_AVATAR;
   }
 

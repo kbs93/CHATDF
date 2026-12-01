@@ -196,7 +196,20 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // DOM ELEMENTS
-const isChatRoute = window.location.pathname.includes("chat.html");
+// DOM ELEMENTS — reconhece qualquer uma das 10 páginas de sala com class="chat-page"
+const isChatRoute = document.body.classList.contains("chat-page");
+const salasValidas = [
+  "geral",
+  "concurso",
+  "transito",
+  "lugares",
+  "eventos",
+  "entretenimento",
+  "games",
+  "futebol",
+  "religiao",
+  "politica",
+];
 const attachBtn = document.getElementById("attachBtn");
 const attachmentPanel = document.getElementById("attachmentPanel");
 let messageInput;
@@ -210,9 +223,13 @@ function autoResize() {
     messageInput.style.height = scrollHeight + "px";
   }
 }
-
 const urlParams = new URLSearchParams(window.location.search);
-const sala = urlParams.get("sala") || "geral";
+const salaDoBody = document.body.dataset.sala;
+const nomeArquivo = window.location.pathname.split("/").pop()?.replace(".html", "");
+const sala =
+  salaDoBody ||
+  urlParams.get("sala") ||
+  (salasValidas.includes(nomeArquivo) ? nomeArquivo : "geral");
 
 const appState = {
   userReady: false,
@@ -717,9 +734,9 @@ function setupChat() {
     appState.currentRoom = novaSala;
 
     // 1. Atualiza silenciosamente a URL sem dar refresh
-    const novaUrl = `${window.location.pathname}?sala=${novaSala}`;
+// 1. Atualiza silenciosamente a URL para o arquivo HTML da sala (ex: ./concurso.html)
+   const novaUrl = `/salas/${novaSala}.html`;
     window.history.pushState({ sala: novaSala }, "", novaUrl);
-
     // 2. Atualiza o título da sala na navbar do chat
     const roomTitle = document.getElementById("chatRoomName");
     if (roomTitle) {
@@ -747,9 +764,12 @@ function setupChat() {
 
   // Suporte aos botões voltar/avançar do navegador do celular
   // Suporte aos botões voltar/avançar do navegador do celular
-  window.addEventListener("popstate", (e) => {
+window.addEventListener("popstate", () => {
+    const arquivoAtual = window.location.pathname.split("/").pop()?.replace(".html", "");
     const urlParams = new URLSearchParams(window.location.search);
-    const salaUrl = urlParams.get("sala") || "geral";
+    const salaUrl = salasValidas.includes(arquivoAtual)
+      ? arquivoAtual
+      : urlParams.get("sala") || "geral";
     if (window.trocarSalaSemPiscar) {
       window.trocarSalaSemPiscar(salaUrl);
     }
@@ -1273,7 +1293,10 @@ const profileEditTab = document.querySelector('.profile-tab[data-tab="edit"]');
 let currentViewedProfileId = null;
 let currentProfileIsOwner = false;
 let profileRequestToken = 0;
-const DEFAULT_PROFILE_AVATAR = "./img/avatar.png";
+const isSubfolder =
+  window.location.pathname.includes("/salas/") ||
+  window.location.pathname.includes("/uso/");
+const DEFAULT_PROFILE_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
 
 function formatProfileDate(value) {
   if (!value) return "-";
@@ -1452,7 +1475,7 @@ window.openMainProfilePanel = async (userId) => {
         profileName.textContent = "Usuário";
         profileMood.textContent = "Sem recado no momento.";
         profileCity.textContent = "-";
-        profileAvatar.src = "img/avatar.png";
+      profileAvatar.src = DEFAULT_PROFILE_AVATAR;
         selectedBannerColor = "#8b898963";
 
         if (profileCover) profileCover.style.background = selectedBannerColor;
@@ -1479,7 +1502,10 @@ window.openMainProfilePanel = async (userId) => {
       applyProfileMode(isOwner);
 
       const nome = data.nome || "Usuário";
-      const foto = data.foto || "img/avatar.png";
+      const foto =
+        !data.foto || data.foto === "img/avatar.png" || data.foto === "./img/avatar.png"
+          ? DEFAULT_PROFILE_AVATAR
+          : data.foto;
       const mood = data.mood || "Sem recado no momento.";
       const cidade = data.cidade || "-";
       const idade = data.idade || "-";
@@ -2371,7 +2397,7 @@ saveProfileBtn?.addEventListener("click", async () => {
 
     await setUserStatus(user.uid, {
       name: editName.value.trim() || "Usuário",
-      avatar: linkFotoFinal || "./img/avatar.png",
+      avatar: linkFotoFinal || DEFAULT_PROFILE_AVATAR,
       online: true,
       sala: appState.currentRoom || sala,
       isVip: data.isVip || false,

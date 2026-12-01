@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+  <title>Chat Público DF - Bate-papo geral em Brasília | Chat-DF</title>
+  <meta name="description" content="Entre na sala de Bate-papo Geral do Chat-DF. Converse em tempo real com moradores de Brasília, Taguatinga, Ceilândia, Águas Claras, Gama e todo o Distrito Federal.">
+  <link rel="canonical" href="https://www.chatdf.com.br/salas/geral.html">
+
+  <!-- Cor da barra do navegador -->
+  <meta name="theme-color" content="#212529">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#212529">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#212529">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Barra de status no iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+  <!-- Google Fonts Preconnect -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Bootstrap & Ícones -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <!-- Estilos personalizados -->
+  <link href="../styles.css?v=2" rel="stylesheet">
+  <link rel="shortcut icon" href="../img/imgicon2.png" />
+</head>
+
+<body class="chat-page" data-sala="geral">
+  <nav class="chat-navbar navbar-dark bg-dark">
+    <!-- CENTRO: Nome da sala atual -->
+    <div class="chat-center">
+      <span id="chatRoomName" class="chat-title">Bate papo geral</span>
+    </div>
+
+    <!-- ESQUERDA -->
+    <div class="chat-left">
+      <a href="../index.html" class="nav-btn" id="txlogot" title="Voltar ao início">
+        <img src="../img/inicio1.png" alt="Home">
+      </a>
+    </div>
+
+    <!-- DIREITA -->
+    <div class="chat-right">
+      <div id="userArea" class="user-area-shell" aria-live="polite">
+        <div class="user-area-loading">
+          <img src="../img/avatar.png" alt="Avatar" class="user-area-avatar" onerror="this.src='../img/avatar.png'">
+          <span class="user-area-name"></span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ESTRUTURA PRINCIPAL DO CHAT -->
+  <div id="chat-layout">
+    <!-- PAINEL FIXO DE SALAS NA ESQUERDA -->
+    <div id="roomsSidePanel" class="rooms-side-panel">
+      <div class="rooms-side-header">
+        <span><i class="bi bi-chat-square-text-fill text-primary"></i> Salas de interação</span>
+        <button id="closeRoomsPanel" type="button" class="rooms-side-close-btn">✕</button>
+      </div>
+      <div class="rooms-side-list" id="salas-lista">
+        <div class="col-12 col-lg-6">
+          <a href="./geral.html" data-sala-id="geral" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-chat-dots"></i></div>
+              <div class="room-content">
+                <strong>Bate papo Geral</strong>
+                <p>Resenha livre e amizades pelo quadradinho</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-geral">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./concurso.html" data-sala-id="concurso" class="live-room-item room-card active">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+              <div class="room-content">
+                <strong>Concurso Público</strong>
+                <p>Acompanhamento e dicas sobre concursos públicos.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-concurso">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./transito.html" data-sala-id="transito" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-sign-stop"></i></div>
+              <div class="room-content">
+                <strong>Trânsito e Transporte</strong>
+                <p>Mobilidade, Metrô e ônibus do DF</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-transito">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./lugares.html" data-sala-id="lugares" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-cup-hot"></i></div>
+              <div class="room-content">
+                <strong>Lugares para sair</strong>
+                <p>Dicas de bares, cafés, lanchonetes e picos no quadradinho</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-lugares">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./eventos.html" data-sala-id="eventos" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-calendar2-day"></i></div>
+              <div class="room-content">
+                <strong>Eventos e Shows</strong>
+                <p>O que fazer no fim de semana em Brasília</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-eventos">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./entretenimento.html" data-sala-id="entretenimento" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-chat-heart"></i></div>
+              <div class="room-content">
+                <strong>Entretenimento</strong>
+                <p>Fala Sobre Filmes, Series, Animes e músicas Favoritos.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-entretenimento">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./games.html" data-sala-id="games" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-controller"></i></div>
+              <div class="room-content">
+                <strong>Games</strong>
+                <p>Recomendação e tudo sobre jogos online.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-games">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./futebol.html" data-sala-id="futebol" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-trophy"></i></div>
+              <div class="room-content">
+                <strong>Futebol e Esportes</strong>
+                <p>Gama, Brasiliense, peladas e grandes jogos</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-futebol">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./religiao.html" data-sala-id="religiao" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-house-heart"></i></div>
+              <div class="room-content">
+                <strong>Religião e Fé</strong>
+                <p>Conversas, reflexões e eventos religiosos no DF</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-religiao">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./politica.html" data-sala-id="politica" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-megaphone"></i></div>
+              <div class="room-content">
+                <strong>Política</strong>
+                <p>Debates, opiniões sobre os bastidores da nossa capital</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-politica">0 online</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div id="chat-main-column">
+      <!-- Mensagens -->
+      <div id="chat-container" style="overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; overflow-anchor: auto;">
+        <div id="pullToRefreshSpinner" class="pull-to-refresh-spinner">
+          <div class="spinner-box">
+            <i class="bi bi-arrow-clockwise"></i>
+          </div>
+        </div>
+
+
+        <div id="chat-messages" style="width: 100%;"></div>
+      </div>
+
+      <!-- BOTÃO DE MOSTRAR MENSAGENS NOVAS -->
+      <button id="newMessagesBtn" class="hidden whatsapp-scroll-btn">
+        <div class="scroll-icon">
+          <svg class="arrow1" viewBox="0 0 24 24">
+            <path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" />
+          </svg>
+          <svg class="arrow2" viewBox="0 0 24 24">
+            <path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="msg-badge"></span>
+      </button>
+
+      <!-- CAMPO DE ENVIO -->
+      <div id="message-input-wrapper">
+        <div id="messageProfileLock" class="message-profile-lock hidden">
+          Entre, complete seu perfil para conversar.
+        </div>
+        <div id="message-input-area">
+          <div class="attachment-wrapper">
+            <button id="attachBtn" title="Anexar" class="btn-attach" aria-expanded="false">
+              <i class="bi bi-paperclip"></i>
+            </button>
+
+            <div id="chatPanelsBackdrop" class="chat-panels-backdrop hidden"></div>
+
+            <!-- Painel de Anexos -->
+            <div id="attachmentPanel" class="attachment-panel floating-panel">
+              <button type="button" id="closeAttachmentPanel" class="attachment-close-btn" aria-label="Fechar painel de anexos">✕</button>
+              <div class="attachment-grid">
+                <button class="attachment-item" data-action="profile">
+                  <span class="attachment-icon icon-event">
+                    <i class="bi bi-person-plus-fill"></i>
+                  </span>
+                  <span class="attachment-label">Meu perfil</span>
+                </button>
+                <button class="attachment-item" data-action="users">
+                  <span class="attachment-icon icon-gallery">
+                    <i class="bi bi-people-fill"></i>
+                  </span>
+                  <span class="attachment-label">Usuarios on-line</span>
+                </button>
+                <button class="attachment-item" data-action="roomsSide">
+                  <span class="attachment-icon icon-location" style="background: linear-gradient(135deg, #10b981, #059669);">
+                    <i class="bi bi-door-open-fill"></i>
+                  </span>
+                  <span class="attachment-label">Salas</span>
+                </button>
+                <button id="btnAttachTags" class="attachment-item" data-action="tags">
+                  <span class="attachment-icon icon-tags-df">
+                    <i class="bi bi-tag-fill"></i>
+                  </span>
+                  <span class="attachment-label">Tags</span>
+                </button>
+                <button id="btnAttachFilterTags" class="attachment-item" data-action="filterTags">
+                  <span class="attachment-icon" style="background: linear-gradient(135deg, #0284c7, #020641);">
+                    <i class="bi bi-funnel-fill"></i>
+                  </span>
+                  <span class="attachment-label">Filtrar Tags</span>
+                </button>
+                <button class="attachment-item" data-action="ai">
+                  <span class="attachment-icon icon-ai"><i class="bi bi-stars"></i></span>
+                  <span class="attachment-label">FeedBack</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- MODAL DE TAGS DF -->
+            <div id="tagsDfModal" class="feedback-modal hidden">
+              <div class="feedback-box tags-df-modal-box">
+                <div class="rooms-modal-header">
+                  <h4 class="rooms-modal-title" id="tagsDfModalTitle">Tags da Sala</h4>
+                  <button id="closeTagsDfModal" type="button" class="rooms-modal-close-btn">✕</button>
+                </div>
+                <div class="tags-df-grid" id="tagsDfGridContainer"></div>
+              </div>
+            </div>
+          </div>
+
+          <button id="emojiBtn" title="Adicionar emoji">
+            <i class="bi bi-emoji-smile"></i>
+          </button>
+          <div id="replyPreview" class="reply-preview" style="display:none;">
+            <div class="reply-preview-content"></div>
+            <span id="replyReportBtn" class="reply-report-action">Denuncia</span>
+          </div>
+          <textarea id="messageInput" class="message-input" placeholder="Digite sua mensagem..." rows="1"></textarea>
+          <button id="sendBtn" title="Enviar">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+
+        <!-- Painel de Cores -->
+        <div id="colorPanel" class="floating-panel color-panel">
+          <div class="color-panel-header">
+            <span class="color-title">Escolha uma cor</span>
+            <button id="closeColorPanel" class="color-close-btn">✕</button>
+          </div>
+          <div class="color-grid" id="dynamicColors"></div>
+        </div>
+
+        <!-- Painel de Figurinhas / Emoji -->
+        <div id="stickerPanel" class="sticker-panel floating-panel">
+          <div class="sticker-header">
+            <div class="sticker-tabs">
+              <button class="expr-tab active" data-mode="emoji">Emojis</button>
+              <button class="expr-tab" data-mode="sticker">Emojis full</button>
+            </div>
+            <button id="stickerClose">✕</button>
+          </div>
+          <div id="expressionContent">
+            <div id="emojiList" class="expr-list"></div>
+            <div id="stickerList" class="expr-list"></div>
+          </div>
+          <div class="sticker-categories">
+            <button class="sticker-cat active" data-cat="all">Todos</button>
+            <button class="sticker-cat" data-cat="smiles">smiles</button>
+            <button class="sticker-cat" data-cat="pessoas">pessoas</button>
+            <button class="sticker-cat" data-cat="animais">animais</button>
+            <button class="sticker-cat" data-cat="objetos">objetos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAINEL ONLINE -->
+    <div id="onlineUsersPanel" class="online-users-panel">
+      <div class="online-header">
+        <span>🟢 Online <span id="onlineCount">0</span></span>
+        <button id="closeOnlinePanel" type="button">✕</button>
+      </div>
+      <div id="onlineUsersList" class="online-users-list"></div>
+    </div>
+  </div>
+
+  <div id="onlineOverlay" class="online-overlay"></div>
+  <div id="toast"></div>
+
+  <!-- ================= PERFIL DO USUÁRIO ================= -->
+  <div id="profileOverlay" class="hidden"></div>
+  <div id="profilePanel" class="profile-panel hidden">
+    <div class="profile-body">
+      <div class="profile-top-header">
+        <div class="profile-cover position-relative">
+          <button id="reportUserBtn" type="button" aria-label="Denunciar usuário" style="display: none;">
+            <i class="bi bi-flag-fill"></i>
+          </button>
+          <button id="vipTopHeaderBtn" type="button" class="vip-top-btn" aria-label="Abrir Painel VIP">
+            <i class="bi bi-gem"></i> <span>VIP</span>
+          </button>
+          <button id="vipBackToProfileBtn" type="button" class="vip-back-btn d-none" aria-label="Voltar ao Perfil">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <div class="profile-header-actions profile-cover-actions">
+            <button id="editProfileCoverBtn" type="button" aria-label="Editar cor da capa">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+            <button id="vipHeaderActionBtn" type="button" class="d-none" aria-label="Ação VIP" style="width: 38px; height: 38px; border: none; background: rgba(0, 0, 0, 0.26); border-radius: 50%; color: #fff; font-size: 18px; cursor: pointer; place-items: center;">
+              <i class="bi bi-image-fill" style="color: #fffefc;"></i>
+            </button>
+            <button id="closeProfilePanel" type="button" aria-label="Fechar painel">✕</button>
+          </div>
+        </div>
+
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar position-relative">
+            <img id="profileAvatar" src="../img/avatar.png" alt="Avatar do usuário">
+            <div id="vipTopPreviewFrame" class="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-none" style="pointer-events: none; box-sizing: border-box;"></div>
+          </div>
+          <label id="btnUploadPhoto" class="profile-photo-upload-btn hidden" title="Adicionar foto de perfil">
+            <i class="bi bi-camera"></i>
+            <input type="file" id="uploadProfilePic" accept="image/jpeg, image/png, image/webp" style="display: none;">
+          </label>
+          <span id="profileOnlineDot" class="profile-online-dot hidden"></span>
+        </div>
+
+        <div class="profile-user-info">
+          <div class="d-flex align-items-center justify-content-center gap-1">
+            <h3 id="profileName">Usuário</h3>
+            <span id="vipTopPreviewTag" class="d-none"><i class="bi bi-gem" style="font-size:18px;color: #01b1f7;"></i></span>
+          </div>
+          <div id="vipTopMsgPreviewBox" class="d-none mt-1 px-3 py-1 rounded-pill mx-auto" style="max-width: fit-content; background: #f3f4f6; border: 1px solid #e5e7eb;">
+            <p id="vipTopPreviewText" class="m-0 fw-semibold" style="font-size: 14px; color: #333; line-height: 1.1;">Olá Pessoal! olha Prévia da minha mensagem.</p>
+          </div>
+        </div>
+
+        <div class="profile-tabs" id="profileMainTabs">
+          <button class="profile-tab active" data-tab="info" type="button">Info</button>
+          <button class="profile-tab" data-tab="edit" type="button">Editar perfil</button>
+        </div>
+
+        <div class="profile-content px-3">
+          <div class="profile-section active" id="profileInfo">
+            <div class="dados-info row align-items-center border-bottom w-10 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-geo-alt text-secondary fs-5"></i>
+                <strong>Cidade</strong>
+              </span>
+              <span id="profileCity" class="col-7 px-0 text-dark">-</span>
+            </div>
+            <div class="m-0 dados-info row align-items-center border-bottom w-100 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-calendar-heart text-secondary fs-5"></i>
+                <strong>Idade</strong>
+              </span>
+              <span id="profileAge" class="col-7 px-0 text-dark">-</span>
+            </div>
+            <div class="m-0 dados-info row align-items-center border-bottom w-100 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-gender-ambiguous text-secondary fs-5"></i>
+                <strong>Gênero</strong>
+              </span>
+              <span id="profileGender" class="col-7 px-0 text-dark">-</span>
+            </div>
+            <div class="m-0 dados-info row align-items-center border-bottom w-100 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-person-check text-secondary fs-5"></i>
+                <strong>Membro desde</strong>
+              </span>
+              <span id="profileMemberSince" class="col-7 px-0 text-dark">-</span>
+            </div>
+            <div class="m-0 dados-info row align-items-center border-bottom w-100 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-instagram fs-5"></i>
+                <strong>Instagram</strong>
+              </span>
+              <span id="profileInstagramText" class="col-7 px-0 text-dark" style="pointer-events: none; user-select: text;">-</span>
+            </div>
+            <div class="m-0 dados-info row align-items-center border-bottom w-100 mx-0">
+              <span class="col-5 d-flex align-items-center gap-2 px-0">
+                <i class="bi bi-telegram fs-5"></i>
+                <strong>Telegram</strong>
+              </span>
+              <span id="profileTelegramText" class="col-7 px-0 text-dark" style="pointer-events: none; user-select: text;">-</span>
+            </div>
+
+            <div class="profile-tags-container mt-3 pb-2">
+              <div class="d-flex align-items-center gap-2 mb-2 text-secondary">
+                <i class="bi bi-tags-fill fs-6 text-primary"></i>
+                <strong style="font-size: 13.5px; color: #555;">Gostos & Hobbies:</strong>
+              </div>
+              <div id="profileInterestsList" class="profile-interests-pills"></div>
+            </div>
+          </div>
+
+          <div class="profile-section" id="profileEdit">
+            <label class="profile-field">
+              <i class="bi bi-person profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label">Nome</span>
+                <input type="text" id="editName" placeholder="Nome de Usuário" maxlength="10">
+              </span>
+            </label>
+            <label class="profile-field">
+              <i class="bi bi-calendar-heart profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label">Idade</span>
+                <input type="text" id="editAge" placeholder="Somente números" inputmode="numeric" pattern="[0-9]*">
+              </span>
+            </label>
+            <label class="profile-field">
+              <i class="bi bi-gender-ambiguous profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label">Gênero</span>
+                <input type="text" id="editGender" placeholder="Digite seu gênero" maxlength="15">
+              </span>
+            </label>
+            <label class="profile-field">
+              <i class="bi bi-geo-alt profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label">Cidade</span>
+                <input type="text" id="editCity" placeholder="Digite sua cidade" maxlength="22">
+              </span>
+            </label>
+            <label class="profile-field">
+              <i class="bi bi-instagram profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label py-2">Instagram</span>
+                <input type="text" id="editInstagram" placeholder="Digite seu @usuario (Opcional)" maxlength="30">
+              </span>
+            </label>
+            <label class="profile-field">
+              <i class="bi bi-telegram profile-field-icon"></i>
+              <span class="profile-field-body">
+                <span class="profile-field-label py-2">Telegram</span>
+                <input type="text" id="editTelegram" placeholder="Digite seu @usuario(Opcional)" maxlength="30">
+              </span>
+            </label>
+            <div class="profile-edit-interests-wrapper mt-3 mb-2">
+              <div class="profile-field-label d-flex justify-content-between align-items-center">
+                <span>Selecione até 6 gostos & hobbies:</span>
+                <small id="selectedInterestsCount" class="text-muted fw-bold">0/5</small>
+              </div>
+              <div id="editInterestsSelectorGrid" class="interests-selector-grid"></div>
+            </div>
+            <div id="editTrackingState" data-capa-alterada="false" data-avatar-alterado="false" class="d-none"></div>
+            <button id="saveProfileBtn" type="button" disabled style="opacity: 0.5; cursor: not-allowed;">Salvar</button>
+          </div>
+        </div>
+
+        <!-- PAINEL VIP ISOLADO -->
+        <div class="vip-standalone-panel d-none px-3" id="profileVip">
+          <div class="vip-buttons-grid">
+            <button type="button" class="vip-btn-card active" data-target="gaveta-nome">
+              <span class="vip-icon-box bg-purple"><i class="bi bi-person-fill"></i></span>
+              <span class="vip-header-title">Estilo do nome</span>
+            </button>
+            <button type="button" class="vip-btn-card" data-target="gaveta-texto">
+              <span class="vip-icon-box bg-blue"><i class="bi bi-chat-left-text-fill"></i></span>
+              <span class="vip-header-title">Cor do texto</span>
+            </button>
+            <button type="button" class="vip-btn-card" data-target="gaveta-avatar">
+              <span class="vip-icon-box bg-geo"><i class="bi bi-person-bounding-box"></i></span>
+              <span class="vip-header-title">Moldura</span>
+            </button>
+            <button type="button" class="vip-btn-card" data-target="gaveta-capa">
+              <span class="vip-icon-box bg-orange"><i class="bi bi-image"></i></span>
+              <span class="vip-header-title">Tema</span>
+            </button>
+            <button type="button" class="vip-btn-card" data-target="gaveta-renovar">
+              <span class="vip-icon-box bg-gold"><i class="bi bi-gem"></i></span>
+              <span class="vip-header-title">Renovar</span>
+            </button>
+          </div>
+
+          <div class="vip-content-panels">
+            <div id="gaveta-nome" class="vip-drawer-content">
+              <div class="vip-control-card text-start border-0 rounded-0 m-0">
+                <div class="mb-2 position-relative">
+                  <span class="small mb-1 d-block" style="font-size: 13px; font-weight: 600; color: #475569;">Cor do nome</span>
+                  <button type="button" id="btnVipNameColorType" class="vip-custom-select-btn">Escolha uma cor</button>
+                  <div id="listVipNameColorType" class="vip-custom-dropdown hidden">
+                    <div class="vip-dropdown-option" data-value="solid">Cor Sólida Comum</div>
+                    <div class="vip-dropdown-option" data-value="gradient-blue-purple">1. Degradê Azul & Roxo</div>
+                    <div class="vip-dropdown-option" data-value="gradient-gold">2. Degradê Dourado de Elite</div>
+                    <div class="vip-dropdown-option" data-value="gradient-sunset">3. Degradê Pôr do Sol</div>
+                    <div class="vip-dropdown-option" data-value="gradient-ocean">4. Degradê Oceano Profundo</div>
+                    <div class="vip-dropdown-option" data-value="gradient-forest">5. Degradê Esmeralda Imperial</div>
+                    <div class="vip-dropdown-option" data-value="gradient-ruby">6. Degradê Rubi Real</div>
+                    <div class="vip-dropdown-option" data-value="gradient-cyberpunk">7. Degradê Cyberpunk 2077</div>
+                    <div class="vip-dropdown-option" data-value="gradient-cotton">8. Degradê Algodão Doce</div>
+                    <div class="vip-dropdown-option" data-value="gradient-lavender">9. Degradê Lavanda Suave</div>
+                    <div class="vip-dropdown-option" data-value="gradient-fire">10. Degradê Labareda de Fogo</div>
+                    <div class="vip-dropdown-option" data-value="gradient-platinum">11. Degradê Platina Cromada</div>
+                    <div class="vip-dropdown-option" data-value="gradient-vintage">12. Degradê Vintage Retrô</div>
+                    <div class="vip-dropdown-option" data-value="gradient-bubblegum">13. Degradê Chiclete Pop</div>
+                    <div class="vip-dropdown-option" data-value="gradient-galaxy">14. Degradê Nebulosa Espacial</div>
+                    <div class="vip-dropdown-option" data-value="gradient-mint">15. Degradê Hortelã Refrescante</div>
+                    <div class="vip-dropdown-option" data-value="glow-green">16. Brilho Neon Verde</div>
+                    <div class="vip-dropdown-option" data-value="glow-purple">17. Brilho Neon Roxo</div>
+                    <div class="vip-dropdown-option" data-value="glow-red">18. Brilho Neon Vermelho</div>
+                    <div class="vip-dropdown-option" data-value="glow-gold">19. Brilho Neon Dourado</div>
+                    <div class="vip-dropdown-option" data-value="glow-cyan">20. Brilho Neon Ciano</div>
+                    <div class="vip-dropdown-option" data-value="glow-pink">21. Brilho Neon Rosa</div>
+                    <div class="vip-dropdown-option" data-value="glow-blue">22. Brilho Neon Azul Cobalto</div>
+                    <div class="vip-dropdown-option" data-value="glow-orange">23. Brilho Neon Laranja Fogo</div>
+                    <div class="vip-dropdown-option" data-value="glow-emerald">24. Brilho Neon Verde Esmeralda</div>
+                    <div class="vip-dropdown-option" data-value="glow-wine">25. Brilho Neon Vinho Tinto</div>
+                    <div class="vip-dropdown-option" data-value="glow-amber">26. Brilho Neon Âmbar Nobre</div>
+                    <div class="vip-dropdown-option" data-value="glow-teal">27. Brilho Neon Turquesa Fechado</div>
+                    <div class="vip-dropdown-option" data-value="glow-indigo">28. Brilho Neon Índigo Profundo</div>
+                    <div class="vip-dropdown-option" data-value="glow-coral">29. Brilho Neon Coral Intenso</div>
+                    <div class="vip-dropdown-option" data-value="glow-silver">30. Brilho Neon Grafite Prata</div>
+                    <div class="vip-dropdown-option" data-value="glow-lime">31. Brilho Neon Verde Lima</div>
+                    <div class="vip-dropdown-option" data-value="gradient-royal-purple">32. Degradê Roxo Imperial</div>
+                    <div class="vip-dropdown-option" data-value="gradient-midnight-cyan">33. Degradê Meia-Noite Ciano</div>
+                    <div class="vip-dropdown-option" data-value="gradient-deep-ruby">34. Degradê Rubi Profundo</div>
+                    <div class="vip-dropdown-option" data-value="gradient-dark-emerald">35. Degradê Esmeralda Escuro</div>
+                    <div class="vip-dropdown-option" data-value="gradient-cosmic-violet">36. Degradê Violeta Cósmico</div>
+                    <div class="vip-dropdown-option" data-value="gradient-inferno-fire">37. Degradê Fogo Inferno</div>
+                    <div class="vip-dropdown-option" data-value="gradient-deep-sapphire">38. Degradê Safira Profunda</div>
+                    <div class="vip-dropdown-option" data-value="gradient-electric-magenta">39. Degradê Magenta Elétrico</div>
+                    <div class="vip-dropdown-option" data-value="gradient-poison-green">40. Degradê Verde Veneno</div>
+                    <div class="vip-dropdown-option" data-value="gradient-bronze-gold">41. Degradê Ouro Bronze</div>
+                    <div class="vip-dropdown-option" data-value="gradient-black-ocean">42. Degradê Oceano Negro</div>
+                    <div class="vip-dropdown-option" data-value="gradient-dark-magma">43. Degradê Magma Escuro</div>
+                    <div class="vip-dropdown-option" data-value="gradient-plum-berry">44. Degradê Ameixa & Framboesa</div>
+                    <div class="vip-dropdown-option" data-value="gradient-electric-petroleum">45. Degradê Petróleo Elétrico</div>
+                    <div class="vip-dropdown-option" data-value="gradient-carmine-pink">46. Degradê Carmim & Rosa Choque</div>
+                    <div class="vip-dropdown-option" data-value="gradient-deep-indigo">47. Degradê Índigo Profundo</div>
+                    <div class="vip-dropdown-option" data-value="gradient-coffee-amber">48. Degradê Café Âmbar</div>
+                    <div class="vip-dropdown-option" data-value="gradient-night-teal">49. Degradê Turquesa Noturno</div>
+                    <div class="vip-dropdown-option" data-value="gradient-cyber-red">50. Degradê Cyber Vermelho</div>
+                    <div class="vip-dropdown-option" data-value="gradient-dark-chrome">51. Degradê Platina Escura</div>
+                    <div class="vip-dropdown-option" data-value="gradient-neon">52. Degradê Neon Psicodélico</div>
+                    <div class="vip-dropdown-option" data-value="anim-rainbow">53. Degradê Arco-Íris Infinito</div>
+                    <div class="vip-dropdown-option" data-value="anim-aurora">54. Degradê Aurora Cósmica</div>
+                    <div class="vip-dropdown-option" data-value="anim-magma">55. Degradê Magma Vulcânico</div>
+                    <div class="vip-dropdown-option" data-value="anim-matrix">56. Degradê Linhas da Matrix</div>
+                    <div class="vip-dropdown-option" data-value="anim-electric">57. Degradê Choque Elétrico</div>
+                    <div class="vip-dropdown-option" data-value="anim-gold-flow">58. Degradê Ouro Líquido</div>
+                    <div class="vip-dropdown-option" data-value="anim-ice">59. Degradê Gelo Glacial</div>
+                    <div class="vip-dropdown-option" data-value="anim-vampire">60. Degradê Sangue de Vampiro</div>
+                    <div class="vip-dropdown-option" data-value="anim-candy">61. Degradê Doce Mágico</div>
+                    <div class="vip-dropdown-option" data-value="anim-toxic">62. Degradê Ácido Tóxico</div>
+                    <div class="vip-dropdown-option" data-value="anim-miami">63. Degradê Miami Vice Wave</div>
+                    <div class="vip-dropdown-option" data-value="anim-phoenix">64. Degradê Fênix Renascida</div>
+                  </div>
+                  <select id="vipNameColorType" class="d-none">
+                    <option value="none" selected>Escolha uma cor</option>
+                    <option value="solid">Cor Sólida Comum</option>
+                    <option value="gradient-blue-purple">Degradê Azul & Roxo</option>
+                    <option value="gradient-gold">Degradê Dourado de Elite</option>
+                    <option value="gradient-sunset">Degradê Pôr do Sol</option>
+                    <option value="gradient-ocean">Degradê Oceano Profundo</option>
+                    <option value="gradient-forest">Degradê Esmeralda Imperial</option>
+                    <option value="gradient-ruby">Degradê Rubi Real</option>
+                    <option value="gradient-cyberpunk">Degradê Cyberpunk 2077</option>
+                    <option value="gradient-cotton">Degradê Algodão Doce</option>
+                    <option value="gradient-lavender">Degradê Lavanda Suave</option>
+                    <option value="gradient-fire">Degradê Labareda de Fogo</option>
+                    <option value="gradient-platinum">Degradê Platina Cromada</option>
+                    <option value="gradient-vintage">Degradê Vintage Retrô</option>
+                    <option value="gradient-bubblegum">Degradê Chiclete Pop</option>
+                    <option value="gradient-galaxy">Degradê Nebulosa Espacial</option>
+                    <option value="gradient-mint">Degradê Hortelã Refrescante</option>
+                    <option value="glow-green">Brilho Neon Verde</option>
+                    <option value="glow-purple">Brilho Neon Roxo</option>
+                    <option value="glow-red">Brilho Neon Vermelho</option>
+                    <option value="glow-gold">Brilho Neon Dourado</option>
+                    <option value="glow-cyan">Brilho Neon Ciano</option>
+                    <option value="glow-pink">Brilho Neon Rosa</option>
+                    <option value="glow-blue">Brilho Neon Azul Cobalto</option>
+                    <option value="glow-orange">Brilho Neon Laranja Fogo</option>
+                    <option value="glow-emerald">Brilho Neon Verde Esmeralda</option>
+                    <option value="glow-wine">Brilho Neon Vinho Tinto</option>
+                    <option value="glow-amber">Brilho Neon Âmbar Nobre</option>
+                    <option value="glow-teal">Brilho Neon Turquesa Fechado</option>
+                    <option value="glow-indigo">Brilho Neon Índigo Profundo</option>
+                    <option value="glow-coral">Brilho Neon Coral Intenso</option>
+                    <option value="glow-silver">Brilho Neon Grafite Prata</option>
+                    <option value="glow-lime">Brilho Neon Verde Lima</option>
+                    <option value="gradient-royal-purple">Degradê Roxo Imperial</option>
+                    <option value="gradient-midnight-cyan">Degradê Meia-Noite Ciano</option>
+                    <option value="gradient-deep-ruby">Degradê Rubi Profundo</option>
+                    <option value="gradient-dark-emerald">Degradê Esmeralda Escuro</option>
+                    <option value="gradient-cosmic-violet">Degradê Violeta Cósmico</option>
+                    <option value="gradient-inferno-fire">Degradê Fogo Inferno</option>
+                    <option value="gradient-deep-sapphire">Degradê Safira Profunda</option>
+                    <option value="gradient-electric-magenta">Degradê Magenta Elétrico</option>
+                    <option value="gradient-poison-green">Degradê Verde Veneno</option>
+                    <option value="gradient-bronze-gold">Degradê Ouro Bronze</option>
+                    <option value="gradient-black-ocean">Degradê Oceano Negro</option>
+                    <option value="gradient-dark-magma">Degradê Magma Escuro</option>
+                    <option value="gradient-plum-berry">Degradê Ameixa & Framboesa</option>
+                    <option value="gradient-electric-petroleum">Degradê Petróleo Elétrico</option>
+                    <option value="gradient-carmine-pink">Degradê Carmim & Rosa Choque</option>
+                    <option value="gradient-deep-indigo">Degradê Índigo Profundo</option>
+                    <option value="gradient-coffee-amber">Degradê Café Âmbar</option>
+                    <option value="gradient-night-teal">Degradê Turquesa Noturno</option>
+                    <option value="gradient-cyber-red">Degradê Cyber Vermelho</option>
+                    <option value="gradient-dark-chrome">Degradê Platina Escura</option>
+                    <option value="gradient-neon">Degradê Neon Psicodélico</option>
+                    <option value="anim-rainbow">Degradê Arco-Íris Infinito</option>
+                    <option value="anim-aurora">Degradê Aurora Cósmica</option>
+                    <option value="anim-magma">Degradê Magma Vulcânico</option>
+                    <option value="anim-matrix">Degradê Linhas da Matrix</option>
+                    <option value="anim-electric">Degradê Choque Elétrico</option>
+                    <option value="anim-gold-flow">Degradê Ouro Líquido</option>
+                    <option value="anim-ice">Degradê Gelo Glacial</option>
+                    <option value="anim-vampire">Degradê Sangue de Vampiro</option>
+                    <option value="anim-candy">Degradê Doce Mágico</option>
+                    <option value="anim-toxic">Degradê Ácido Tóxico</option>
+                    <option value="anim-miami">Degradê Miami Vice Wave</option>
+                    <option value="anim-phoenix">Degradê Fênix Renascida</option>
+                  </select>
+                </div>
+
+                <div id="vipSolidColorWrapper" class="mb-2 hidden">
+                  <div class="vip-carousel-wrapper">
+                    <button type="button" class="carousel-arrow left" onclick="document.getElementById('vipNameColorGrid').scrollBy({left: -120, behavior: 'smooth'})">
+                      <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div class="color-grid" id="vipNameColorGrid"></div>
+                    <button type="button" class="carousel-arrow right" onclick="document.getElementById('vipNameColorGrid').scrollBy({left: 120, behavior: 'smooth'})">
+                      <i class="bi bi-chevron-right"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mb-0 position-relative">
+                  <span class="small mb-1 d-block" style="font-size: 13px; font-weight: 600; color: #475569;">Estilo da Fonte</span>
+                  <button type="button" id="btnVipNameFont" class="vip-custom-select-btn">Padrão do Chat</button>
+                  <div id="listVipNameFont" class="vip-custom-dropdown hidden">
+                    <div class="vip-dropdown-option active" data-value="default">Padrão do Chat</div>
+                    <div class="vip-dropdown-option" data-value="BebasNeue">1. Bebas Neue</div>
+                    <div class="vip-dropdown-option" data-value="RubikVinyl">2. Rubik Vinyl</div>
+                    <div class="vip-dropdown-option" data-value="Gamaa">3. Gamaa</div>
+                    <div class="vip-dropdown-option" data-value="Barrio">4. Barrio</div>
+                    <div class="vip-dropdown-option" data-value="BraahOne">5. Braah One</div>
+                    <div class="vip-dropdown-option" data-value="BungeeShade">6. Bungee Shade</div>
+                    <div class="vip-dropdown-option" data-value="CaesarDressing">7. CaesarDressing</div>
+                    <div class="vip-dropdown-option" data-value="Charm-Bold">8. Charm Bold</div>
+                    <div class="vip-dropdown-option" data-value="CherryBombOne">9. Cherry Bomb One</div>
+                    <div class="vip-dropdown-option" data-value="CinzelDecorative">10. Cinzel Decorative</div>
+                    <div class="vip-dropdown-option" data-value="Cuprum-Italic">11. Cuprum Italic</div>
+                    <div class="vip-dropdown-option" data-value="Urbanist-Italic">12. Urbanist Italic</div>
+                    <div class="vip-dropdown-option" data-value="EduAUVICWANTHand">13. Edu AUVICWANT Hand</div>
+                    <div class="vip-dropdown-option" data-value="GeostarFill">14. Geostar Fill</div>
+                    <div class="vip-dropdown-option" data-value="Kablammo">15. Kablammo</div>
+                    <div class="vip-dropdown-option" data-value="KumarOneOutline">16. Kumar One Outline</div>
+                    <div class="vip-dropdown-option" data-value="LibertinusKeyboard">17. Libertinus Keyboard</div>
+                    <div class="vip-dropdown-option" data-value="Limelight">18. Limelight</div>
+                    <div class="vip-dropdown-option" data-value="ManufacturingConsent">19. Manufacturing Consent</div>
+                    <div class="vip-dropdown-option" data-value="Matangi">20. Matangi</div>
+                    <div class="vip-dropdown-option" data-value="Matemasie">21. Matemasie</div>
+                    <div class="vip-dropdown-option" data-value="MeaCulpa">22. Mea Cupa</div>
+                    <div class="vip-dropdown-option" data-value="PlaywriteBEVLG">23. Playwrite BE VL G</div>
+                    <div class="vip-dropdown-option" data-value="Praise">24. Praise</div>
+                    <div class="vip-dropdown-option" data-value="Pridi">25. Pridi</div>
+                    <div class="vip-dropdown-option" data-value="Pridi-ExtraLight">26. Pridi Extra Light</div>
+                    <div class="vip-dropdown-option" data-value="Pridi-SemiBold">27. Pridi Semi Bold</div>
+                    <div class="vip-dropdown-option" data-value="RockSalt">28. Rock Salt</div>
+                    <div class="vip-dropdown-option" data-value="Tangerine">29. Tangerine</div>
+                    <div class="vip-dropdown-option" data-value="TASAExplorer">30. TASA Explorer</div>
+                    <div class="vip-dropdown-option" data-value="TiltPrism">31. Tilt Prism</div>
+                    <div class="vip-dropdown-option" data-value="UnifrakturMaguntia">32. Unifraktur Maguntia</div>
+                  </div>
+                  <select id="vipNameFont" class="d-none">
+                    <option value="default" selected>Padrão do Chat</option>
+                    <option value="BebasNeue">Bebas Neue</option>
+                    <option value="RubikVinyl">Rubik Vinyl</option>
+                    <option value="Gamaa">Gamaa</option>
+                    <option value="Barrio">Barrio</option>
+                    <option value="BraahOne">Braah One</option>
+                    <option value="BungeeShade">Bungee Shade</option>
+                    <option value="CaesarDressing">CaesarDressing</option>
+                    <option value="Charm-Bold">Charm Bold</option>
+                    <option value="CherryBombOne">Cherry Bomb One</option>
+                    <option value="CinzelDecorative">Cinzel Decorative</option>
+                    <option value="Cuprum-Italic">Cuprum Italic</option>
+                    <option value="Urbanist-Italic">Urbanist Italic</option>
+                    <option value="EduAUVICWANTHand">Edu AUVICWANT Hand</option>
+                    <option value="GeostarFill">Geostar Fill</option>
+                    <option value="Kablammo">Kablammo</option>
+                    <option value="KumarOneOutline">Kumar One Outline</option>
+                    <option value="LibertinusKeyboard">Libertinus Keyboard</option>
+                    <option value="Limelight">Limelight</option>
+                    <option value="ManufacturingConsent">Manufacturing Consent</option>
+                    <option value="Matangi">Matangi</option>
+                    <option value="Matemasie">Matemasie</option>
+                    <option value="MeaCulpa">Mea Cupa</option>
+                    <option value="PlaywriteBEVLG">Playwrite BE VL G</option>
+                    <option value="Praise">Praise</option>
+                    <option value="Pridi">Pridi</option>
+                    <option value="Pridi-ExtraLight">Pridi Extra Light</option>
+                    <option value="Pridi-SemiBold">Pridi Semi Bold</option>
+                    <option value="RockSalt">Rock Salt</option>
+                    <option value="Tangerine">Tangerine</option>
+                    <option value="TASAExplorer">TASA Explorer</option>
+                    <option value="TiltPrism">Tilt Prism</option>
+                    <option value="UnifrakturMaguntia">Unifraktur Maguntia</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="gaveta-texto" class="vip-drawer-content hidden">
+              <div class="vip-control-card text-start border-0 rounded-0 m-0">
+                <div class="mb-2">
+                  <span class="small text-dark fw-semibold d-block mb-1" style="font-size: 14px;">Cor da Mensagem</span>
+                  <span class="small text-muted d-block mb-2" style="font-size: 12.5px; line-height: 1.2;">Escolha uma das cores abaixo para o envio das suas mensagens.</span>
+                </div>
+                <div class="vip-carousel-wrapper">
+                  <button type="button" class="carousel-arrow left" onclick="document.getElementById('vipMsgColorGrid').scrollBy({left: -120, behavior: 'smooth'})">
+                    <i class="bi bi-chevron-left"></i>
+                  </button>
+                  <div class="color-grid" id="vipMsgColorGrid"></div>
+                  <button type="button" class="carousel-arrow right" onclick="document.getElementById('vipMsgColorGrid').scrollBy({left: 120, behavior: 'smooth'})">
+                    <i class="bi bi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="gaveta-avatar" class="vip-drawer-content hidden">
+              <div class="vip-control-card text-start border-0 rounded-0 m-0">
+                <div class="position-relative">
+                  <button type="button" id="btnVipAvatarFrameSelect" class="vip-custom-select-btn">Nenhuma Moldura</button>
+                  <div id="listVipAvatarFrameSelect" class="vip-custom-dropdown hidden">
+                    <div class="vip-dropdown-option active" data-value="none">Nenhuma Moldura</div>
+                    <div class="vip-dropdown-option" data-value="frame-plasma-fire">1. Fogo Incandescente</div>
+                    <div class="vip-dropdown-option" data-value="frame-fiber-neon">2. Neon Fibra Óptica</div>
+                    <div class="vip-dropdown-option" data-value="frame-aura-pulse">3. Aura Pulsante</div>
+                    <div class="vip-dropdown-option" data-value="frame-electric-spark">4. Faíscas Elétricas</div>
+                    <div class="vip-dropdown-option" data-value="frame-toxic-green">5. Verde Veneno</div>
+                    <div class="vip-dropdown-option" data-value="frame-ruby-red">6. Vermelho Rubi</div>
+                    <div class="vip-dropdown-option" data-value="frame-cobalt-blue">7. Azul Cobalto</div>
+                    <div class="vip-dropdown-option" data-value="frame-magenta-shock">8. Rosa Choque</div>
+                    <div class="vip-dropdown-option" data-value="frame-inferno-orange">9. Laranja Inferno</div>
+                    <div class="vip-dropdown-option" data-value="frame-deep-teal">10. Turquesa Fechado</div>
+                    <div class="vip-dropdown-option" data-value="frame-royal-purple">11. Roxo Imperial</div>
+                    <div class="vip-dropdown-option" data-value="frame-lime-charge">12. Verde Lima</div>
+                    <div class="vip-dropdown-option" data-value="frame-noble-wine">13. Vinho Nobre</div>
+                    <div class="vip-dropdown-option" data-value="frame-amber-gold">14. Âmbar Dourado</div>
+                    <div class="vip-dropdown-option" data-value="frame-sapphire-blue">15. Azul Safira</div>
+                    <div class="vip-dropdown-option" data-value="frame-vibrant-coral">16. Coral Vivo</div>
+                    <div class="vip-dropdown-option" data-value="frame-dark-emerald">17. Esmeralda Escura</div>
+                    <div class="vip-dropdown-option" data-value="frame-dark-chrome">18. Grafite Platina</div>
+                    <div class="vip-dropdown-option" data-value="frame-fuchsia-neon">19. Fúcsia Neon</div>
+                    <div class="vip-dropdown-option" data-value="frame-bronze-earth">20. Bronze Terroso</div>
+                    <div class="vip-dropdown-option" data-value="frame-beige-gold">21. Bege Dourado</div>
+                    <div class="vip-dropdown-option" data-value="frame-w3-gray">22. Cinza Prata Elegante</div>
+                    <div class="vip-dropdown-option" data-value="frame-soft-pink">23. Rosa Bebê</div>
+                    <div class="vip-dropdown-option" data-value="frame-orchid-violet">24. Orquídea Violeta</div>
+                    <div class="vip-dropdown-option" data-value="frame-rose-gold">25. Ouro Rosé</div>
+                    <div class="vip-dropdown-option" data-value="frame-mauve-glam">26. Malva Glamour</div>
+                    <div class="vip-dropdown-option" data-value="frame-lavender-soft">27. Lilás Alfazema</div>
+                    <div class="vip-dropdown-option" data-value="frame-deep-magenta">28. Magenta Deep</div>
+                    <div class="vip-dropdown-option" data-value="frame-peach-glow">29. Pêssego Iluminado</div>
+                    <div class="vip-dropdown-option" data-value="frame-amethyst-crystal">30. Ametista Cristal</div>
+                    <div class="vip-dropdown-option" data-value="frame-cherry-pink">31. Rosa Cereja</div>
+                    <div class="vip-dropdown-option" data-value="frame-silver-pearl">32. Pérola Prata</div>
+                    <div class="vip-dropdown-option" data-value="frame-coffee-gold">33. Café Dourado</div>
+                    <div class="vip-dropdown-option" data-value="frame-vivid-citrine">34. Citrino Vivaz</div>
+                  </div>
+                  <select id="vipAvatarFrameSelect" class="d-none">
+                    <option value="none" selected>Nenhuma Moldura</option>
+                    <option value="frame-plasma-fire">Fogo Incandescente</option>
+                    <option value="frame-fiber-neon">Neon Fibra Óptica</option>
+                    <option value="frame-aura-pulse">Aura Pulsante</option>
+                    <option value="frame-electric-spark">Faíscas Elétricas</option>
+                    <option value="frame-toxic-green">Verde Veneno</option>
+                    <option value="frame-ruby-red">Vermelho Rubi</option>
+                    <option value="frame-cobalt-blue">Azul Cobalto</option>
+                    <option value="frame-magenta-shock">Rosa Choque</option>
+                    <option value="frame-inferno-orange">Laranja Inferno</option>
+                    <option value="frame-deep-teal">Turquesa Fechado</option>
+                    <option value="frame-royal-purple">Roxo Imperial</option>
+                    <option value="frame-lime-charge">Verde Lima</option>
+                    <option value="frame-noble-wine">Vinho Nobre</option>
+                    <option value="frame-amber-gold">Âmbar Dourado</option>
+                    <option value="frame-sapphire-blue">Azul Safira</option>
+                    <option value="frame-vibrant-coral">Coral Vivo</option>
+                    <option value="frame-dark-emerald">Esmeralda Escura</option>
+                    <option value="frame-dark-chrome">Grafite Platina</option>
+                    <option value="frame-fuchsia-neon">Fúcsia Neon</option>
+                    <option value="frame-bronze-earth">Bronze Terroso</option>
+                    <option value="frame-beige-gold">Bege Dourado</option>
+                    <option value="frame-w3-gray">Cinza Prata Elegante</option>
+                    <option value="frame-soft-pink">Rosa Bebê</option>
+                    <option value="frame-orchid-violet">Orquídea Violeta</option>
+                    <option value="frame-rose-gold">Ouro Rosé</option>
+                    <option value="frame-mauve-glam">Malva Glamour</option>
+                    <option value="frame-lavender-soft">Lilás Alfazema</option>
+                    <option value="frame-deep-magenta">Magenta Deep</option>
+                    <option value="frame-peach-glow">Pêssego Iluminado</option>
+                    <option value="frame-amethyst-crystal">Ametista Cristal</option>
+                    <option value="frame-cherry-pink">Rosa Cereja</option>
+                    <option value="frame-silver-pearl">Pérola Prata</option>
+                    <option value="frame-coffee-gold">Café Dourado</option>
+                    <option value="frame-vivid-citrine">Citrino Vivaz</option>
+                  </select>
+                </div>
+                <span class="small text-muted d-block mt-1.5" style="font-size: 11px; line-height: 1.2;">A moldura é exibida ao redor da sua foto no chat e no seu painel.</span>
+              </div>
+            </div>
+
+            <div id="gaveta-capa" class="vip-drawer-content hidden">
+              <div class="vip-control-card text-start border-0 rounded-0 m-0">
+                <div class="position-relative">
+                  <button type="button" id="btnVipProfileBannerSelect" class="vip-custom-select-btn">Padrão do Sistema</button>
+                  <div id="listVipProfileBannerSelect" class="vip-custom-dropdown hidden">
+                    <div class="vip-dropdown-option active" data-value="default">Padrão do Sistema</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-purple">1. Degradê Roxo Espacial</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-gold">2. Degradê Ouro de Elite</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-aurora">3. Degradê Aurora Cósmica</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-lavender-space">4. Degradê Lavanda Espacial</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-gold-light">5. Degradê Ouro Suave</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-sunset">6. Degradê Pôr do Sol</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-ocean">7. Degradê Oceano Profundo</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-emerald">8. Degradê Esmeralda Imperial</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-ruby">9. Degradê Rubi Real</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-cyberpunk">10. Degradê Cyberpunk</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-cotton">11. Degradê Algodão Doce</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-lavender">12. Degradê Lavanda Suave</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-fire">13. Degradê Labareda de Fogo</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-platinum">14. Degradê Platina Cromada</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-vintage">15. Degradê Vintage Retrô</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-bubblegum">16. Degradê Chiclete Pop</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-galaxy">17. Degradê Nebulosa Espacial</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-mint">18. Degradê Hortelã Refrescante</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-peach">19. Degradê Pêssego Tropical</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-citrus">20. Degradê Citrus Fresh</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-sky">21. Degradê Céu Azul</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-matcha">22. Degradê Verde Matcha</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-sand">23. Degradê Areia Neutra</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-aurora-static">24. Degradê Aurora Boreal</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-neon">25. Degradê Neon Tropical</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-rainbow">26. Degradê Arco-Íris</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-magma">27. Degradê Magma Coral</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-matrix">28. Degradê Matrix Digital</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-electric">29. Degradê Choque Elétrico</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-gold-flow">30. Degradê Ouro Fluido</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-glitch">31. Degradê Cyber Glitch</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-ice">32. Degradê Gelo Glacial</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-vampire">33. Degradê Rubi Vampiro</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-candy">34. Degradê Doce Mágico</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-toxic">35. Degradê Verde Tóxico</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-shadow">36. Degradê Sombra Prata</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-miami">37. Degradê Miami Breeze</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-phoenix">38. Degradê Fênix Suave</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-breeze">39. Degradê Brisa Suave</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-spring">40. Degradê Primavera Fresh</div>
+                    <div class="vip-dropdown-option" data-value="banner-anim-sunset-glow">41. Degradê Brilho do Entardecer</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-polar">42. Degradê Aurora Polar Suave</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-marshmallow">43. Degradê Marshmallow Doce</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-tropical">44. Degradê Frutas Tropicais</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-garden">45. Degradê Jardim Botânico</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-horizon">46. Degradê Horizonte do Oceano</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-twilight">47. Degradê Crepúsculo Lilás</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-sorbet">48. Degradê Sorvete de Pêssego</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-lagoon">49. Degradê Lago Sereno</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-quartz">50. Degradê Rosa Quartzo</div>
+                    <div class="vip-dropdown-option" data-value="banner-grad-dune">51. Degradê Areia Dourada</div>
+                  </div>
+                  <select id="vipProfileBannerSelect" class="d-none">
+                    <option value="default" selected>Padrão do Sistema</option>
+                    <option value="banner-grad-purple">Degradê Roxo Espacial</option>
+                    <option value="banner-grad-gold">Degradê Ouro de Elite</option>
+                    <option value="banner-anim-aurora">Degradê Aurora Cósmica</option>
+                    <option value="banner-grad-lavender-space">Degradê Lavanda Espacial</option>
+                    <option value="banner-grad-gold-light">Degradê Ouro Suave</option>
+                    <option value="banner-grad-sunset">Degradê Pôr do Sol</option>
+                    <option value="banner-grad-ocean">Degradê Oceano Profundo</option>
+                    <option value="banner-grad-emerald">Degradê Esmeralda Imperial</option>
+                    <option value="banner-grad-ruby">Degradê Rubi Real</option>
+                    <option value="banner-grad-cyberpunk">Degradê Cyberpunk</option>
+                    <option value="banner-grad-cotton">Degradê Algodão Doce</option>
+                    <option value="banner-grad-lavender">Degradê Lavanda Suave</option>
+                    <option value="banner-grad-fire">Degradê Labareda de Fogo</option>
+                    <option value="banner-grad-platinum">Degradê Platina Cromada</option>
+                    <option value="banner-grad-vintage">Degradê Vintage Retrô</option>
+                    <option value="banner-grad-bubblegum">Degradê Chiclete Pop</option>
+                    <option value="banner-grad-galaxy">Degradê Nebulosa Espacial</option>
+                    <option value="banner-grad-mint">Degradê Hortelã Refrescante</option>
+                    <option value="banner-grad-peach">Degradê Pêssego Tropical</option>
+                    <option value="banner-grad-citrus">Degradê Citrus Fresh</option>
+                    <option value="banner-grad-sky">Degradê Céu Azul</option>
+                    <option value="banner-grad-matcha">Degradê Verde Matcha</option>
+                    <option value="banner-grad-sand">Degradê Areia Neutra</option>
+                    <option value="banner-grad-aurora-static">Degradê Aurora Boreal</option>
+                    <option value="banner-anim-neon">Degradê Neon Tropical</option>
+                    <option value="banner-anim-rainbow">Degradê Arco-Íris</option>
+                    <option value="banner-anim-magma">Degradê Magma Coral</option>
+                    <option value="banner-anim-matrix">Degradê Matrix Digital</option>
+                    <option value="banner-anim-electric">Degradê Choque Elétrico</option>
+                    <option value="banner-anim-gold-flow">Degradê Ouro Fluido</option>
+                    <option value="banner-anim-glitch">Degradê Cyber Glitch</option>
+                    <option value="banner-anim-ice">Degradê Gelo Glacial</option>
+                    <option value="banner-anim-vampire">Degradê Rubi Vampiro</option>
+                    <option value="banner-anim-candy">Degradê Doce Mágico</option>
+                    <option value="banner-anim-toxic">Degradê Verde Tóxico</option>
+                    <option value="banner-anim-shadow">Degradê Sombra Prata</option>
+                    <option value="banner-anim-miami">Degradê Miami Breeze</option>
+                    <option value="banner-anim-phoenix">Degradê Fênix Suave</option>
+                    <option value="banner-anim-breeze">Degradê Brisa Suave</option>
+                    <option value="banner-anim-spring">Degradê Primavera Fresh</option>
+                    <option value="banner-anim-sunset-glow">Degradê Brilho do Entardecer</option>
+                    <option value="banner-grad-polar">Degradê Aurora Polar Suave</option>
+                    <option value="banner-grad-marshmallow">Degradê Marshmallow Doce</option>
+                    <option value="banner-grad-tropical">Degradê Frutas Tropicais</option>
+                    <option value="banner-grad-garden">Degradê Jardim Botânico</option>
+                    <option value="banner-grad-horizon">Degradê Horizonte do Oceano</option>
+                    <option value="banner-grad-twilight">Degradê Crepúsculo Lilás</option>
+                    <option value="banner-grad-sorbet">Degradê Sorvete de Pêssego</option>
+                    <option value="banner-grad-lagoon">Degradê Lago Sereno</option>
+                    <option value="banner-grad-quartz">Degradê Rosa Quartzo</option>
+                    <option value="banner-grad-dune">Degradê Areia Dourada</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="gaveta-renovar" class="vip-drawer-content hidden">
+              <div class="vip-control-card text-start border-0 rounded-0 m-0">
+                <div class="text-center py-2">
+                  <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-2" style="background: rgba(255, 193, 7, 0.15);">
+                    <i class="bi bi-gem text-warning" style="font-size: 28px;"></i>
+                  </div>
+                  <h6 class="fw-bold mb-1 text-dark" style="font-size: 15px;">Status do seu Plano VIP</h6>
+                  <p class="text-muted small mb-3">Seu VIP expira em: <strong id="vipDrawerExpiryDays" class="text-warning fw-bold">X dias</strong></p>
+                  <button type="button" id="btnDrawerRenewVip" class="btn btn-warning w-100 fw-bold py-2 shadow-sm" style="border-radius: 12px; color: #1e1b4b;">
+                    <i class="bi bi-arrow-repeat me-1"></i> Renovar assinatura VIP
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-center mt-2 pb-2">
+            <button type="button" id="btnSaveVipSettings" class="vip-btn-save-custom">
+              <span>Salvar VIP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR DE CAPA / AVATAR -->
+  <div id="profileEditorModal" class="profile-editor-modal hidden">
+    <div class="profile-editor-card">
+      <div class="profile-editor-header">
+        <button id="showBannerEditorBtn" type="button" class="profile-editor-tab active">Editar capa</button>
+        <button id="openAvatarPickerBtn" type="button" class="profile-editor-tab">Escolher avatar</button>
+        <button id="closeProfileEditorBtn" type="button" aria-label="Fechar editor de perfil">✕</button>
+      </div>
+      <div id="profileEditorBannerPreview" class="profile-editor-banner-preview"></div>
+      <div id="profileEditorBannerColors" class="profile-editor-banner-colors"></div>
+      <div id="profileEditorAvatarArea" class="profile-editor-avatar-area hidden">
+        <div id="profileEditorAvatarGrid" class="profile-editor-avatar-grid"></div>
+      </div>
+      <button id="saveProfileEditorBtn" type="button">Confirmar</button>
+    </div>
+  </div>
+
+  <!-- MENU CONTEXTUAL DA MENSAGEM -->
+  <div id="messageContextMenu" class="message-context-menu hidden">
+    <div class="context-menu-header">
+      <button id="closeContextMenu" type="button">✕</button>
+    </div>
+    <button type="button" id="contextProfileBtn"><i class="bi bi-person-circle"></i> Ver perfil</button>
+    <button type="button" id="contextPrivateBtn"><i class="bi bi-chat-dots-fill"></i> Conversar no privado</button>
+    <button type="button" id="contextReportBtn"><i class="bi bi-flag-fill"></i> Denunciar usuario</button>
+  </div>
+
+  <!-- MODAL FEEDBACK -->
+  <div id="feedbackModal" class="feedback-modal hidden">
+    <div class="feedback-box">
+      <h4>FeedBack</h4>
+      <textarea id="feedbackText" placeholder="Escreva sua sugestão..."></textarea><br><br><br><br>
+      <div class="feedback-actions">
+        <button id="cancelFeedback">Cancelar</button>
+        <button id="sendFeedback">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DENÚNCIA -->
+  <div id="reportUserModal" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); display: none; align-items: flex-start; justify-content: center; padding-top: 150px;z-index: 10005;">
+    <div style="background: #ffffff; width: 90%; max-width: 450px; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative; font-family: sans-serif;">
+      <button id="closeReportModalX" type="button" style="position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 18px; cursor: pointer; color: #666;">✕</button>
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: #d32f2f;">
+        <i class="bi bi-exclamation-triangle-fill" style="font-size: 24px;"></i>
+        <h3 style="margin: 0; font-size: 20px; font-weight: 700; color: #1a1a1a;">Reporta uma Denúncia</h3>
+      </div>
+      <p style="font-size: 14px; color: #555; line-height: 1.4; margin-bottom: 20px;">
+        Por favor, envie apenas denúncias de infrações passíveis de ação. Abusos ou denúncias falsas podem resultar em medidas contra a sua própria conta. Selecione o motivo para denunciar este Usuário.
+      </p>
+      <span style="display: block; font-weight: 600; font-size: 14px; color: #333; margin-bottom: 8px;">Motivo para denúncia</span>
+      <div class="custom-accordion-select" id="customReportSelect">
+        <input type="hidden" id="reportReasonSelect" value="">
+        <div class="accordion-select-trigger" id="accordionTrigger">
+          <span id="accordionSelectedText">Selecione um motivo</span>
+          <i class="bi bi-chevron-down accordion-arrow" id="accordionArrow"></i>
+        </div>
+        <div class="accordion-select-dropdown hidden" id="accordionDropdown">
+          <div class="accordion-option" data-value="Preconceito e Discriminacao">Preconceito / Discriminação / Racismo</div>
+          <div class="accordion-option" data-value="Assedio e Perseguicao">Assédio moral / Perseguição contínua</div>
+          <div class="accordion-option" data-value="Desrespeito as Regras da Sala">Mensagens fora do tema proposto da sala</div>
+          <div class="accordion-option" data-value="Xingamentos e Baixo Calao">Xingamentos e ofensas verbais</div>
+          <div class="accordion-option" data-value="Insinuacao Sexual Indesejada">Insinuação ou teor sexual</div>
+          <div class="accordion-option" data-value="Golpe Financeiro ou Pedido de Pix">Golpe / Pedidos de dinheiro / Pix</div>
+          <div class="accordion-option" data-value="Divulgacao de Contatos e Telefones">Divulgação insistente de telefone</div>
+          <div class="accordion-option" data-value="Uso Indevido de Identidade">Perfil falso / Fingindo ser outra pessoa</div>
+          <div class="accordion-option" data-value="Provocacao e Trolling">Provocação deliberada</div>
+          <div class="accordion-option" data-value="Ameaca de Agressao ou Violencia">Ameaça contra a integridade física</div>
+          <div class="accordion-option" data-value="Exposicao de Dados Pessoais">Vazamento de nome real, CPF ou endereço</div>
+          <div class="accordion-option" data-value="Incentivo a Automutilacao">Incentivo ou menção a automutilação</div>
+          <div class="accordion-option" data-value="Comportamento Invasivo com Menores">Conversas inadequadas envolvendo menores</div>
+          <div class="accordion-option" data-value="Spam de Mensagens Repetitivas">Inundação de mensagens iguais</div>
+          <div class="accordion-option" data-value="Intolerancia Religiosa">Intolerância ou ataque religioso</div>
+          <div class="accordion-option" data-value="Apoligia a Crimes ou Drogas">Apologia a crimes, drogas ou atos ilegais</div>
+          <div class="accordion-option" data-value="Venda e Comercio Ilegal">Comércio de produtos ilegais no chat</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button id="cancelReportBtn" type="button" style="padding: 12px 24px; border: none; background:#020641; color: #fff; border-radius: 8px; font-weight: 600; cursor: pointer;">Cancela</button>
+        <button id="submitReportBtn" type="button" style="padding: 12px 24px; border: none; background:#020641; color: #fff; border-radius: 8px; font-weight: 600; cursor: pointer;">Reporta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CORTE DE FOTO -->
+  <div id="cropModal" class="crop-modal hidden">
+    <div class="crop-modal-content">
+      <span id="closeCropModal" class="crop-close">&times;</span>
+      <div class="crop-container-box">
+        <div class="crop-mask-circle"></div>
+        <img id="cropPreviewImg" src="" alt="Prévia" style="display: none;" />
+      </div>
+      <div class="crop-zoom-wrapper">
+        <button id="btnZoomOut" class="zoom-btn" type="button">—</button>
+        <input type="range" id="cropZoomSlider" min="0.2" max="3" step="0.01" value="0.5" />
+        <button id="btnZoomIn" class="zoom-btn" type="button">+</button>
+      </div>
+      <div class="crop-buttons-container">
+        <button id="btnSelectCropFile" class="btn-crop-select" type="button">Seleciona</button>
+        <button id="btnSaveCropPhoto" class="btn-crop-save" type="button">Salvar</button>
+      </div>
+      <input type="file" id="cropInputFile" accept="image/jpeg, image/png, image/webp" style="display: none;" />
+    </div>
+  </div>
+
+  <!-- MODAL BANNER VIP -->
+  <div id="vipBannerModal" class="gif-banner-modal hidden">
+    <div class="gif-banner-modal-content">
+      <span id="closeVipBannerModal" class="gif-banner-close">&times;</span>
+      <h4 style="font-size: 18px; font-weight: 700; color: #1e1b4b; margin-bottom: 10px; text-align: center;">Edita seu Banner</h4>
+      <div id="vipBannerPreviewBox" class="gif-banner-preview-box">
+        <img id="vipBannerCropImg" src="" alt="Prévia do Banner" style="display: none;" />
+      </div>
+      <div id="vipBannerZoomWrapper" class="crop-zoom-wrapper" style="display: flex; margin: 8px 0 12px;">
+        <button id="btnBannerZoomOut" class="zoom-btn" type="button">—</button>
+        <input type="range" id="vipBannerZoomSlider" min="0.5" max="6" step="0.01" value="1" />
+        <button id="btnBannerZoomIn" class="zoom-btn" type="button">+</button>
+      </div>
+      <input type="file" id="vipBannerFileInput" accept="image/jpeg, image/png, image/webp" style="display: none;">
+      <div class="vip-banner-app-toolbar">
+        <button id="btnClearVipBannerUrl" type="button" class="app-tool-btn danger" title="Limpar imagem">
+          <i class="bi bi-trash3"></i>
+          <span>Limpar</span>
+        </button>
+        <label for="vipBannerFileInput" class="app-tool-btn main" title="Escolher nova imagem">
+          <i class="bi bi-camera-fill"></i>
+          <span>Galeria</span>
+        </label>
+        <button id="btnSaveVipBannerUrl" type="button" class="app-tool-btn confirm" title="Confirmar e Salvar">
+          <i class="bi bi-check-lg"></i>
+          <span>Salvar</span>
+        </button>
+      </div>
+      <div class="vip-banner-security-badge">
+        <i class="bi bi-shield-lock-fill"></i>
+        <span>Proibido nudez explícita e apologia ao crime. Sujeito a banimento imediato sem reembolso.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAIS DE FILTRO DE TAGS -->
+  <div id="filterTagSelectModal" class="feedback-modal hidden">
+    <div class="feedback-box filter-tag-select-box">
+      <div class="rooms-modal-header">
+        <h4 class="rooms-modal-title">Filtrar por Tag</h4>
+        <button id="closeFilterTagSelectModal" type="button" class="rooms-modal-close-btn">✕</button>
+      </div>
+      <div class="filter-tag-select-grid" id="filterTagSelectList"></div>
+    </div>
+  </div>
+
+  <div id="filterTagFeedModal" class="filter-tag-feed-modal hidden">
+    <div class="filter-tag-feed-card">
+      <div class="filter-tag-feed-header">
+        <button type="button" id="btnBackToFilterSelect" class="filter-tag-nav-btn" aria-label="Voltar para tags">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <div class="filter-tag-header-info">
+          <h3 id="filterTagModalTitle">Relatos da Tag</h3>
+          <span id="filterTagModalCount" class="filter-tag-counter">0 relatos</span>
+        </div>
+        <button type="button" id="btnCloseFilterFeedModal" class="filter-tag-nav-btn" aria-label="Fechar modal">✕</button>
+      </div>
+      <div id="filterTagFeedList" class="filter-tag-feed-list"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="../js/tag.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/multiavatar.min.js"></script>
+  <script type="module" src="../js/salas.js"></script>
+  <script type="module" src="../js/main.js"></script>
+  <script type="module" src="../js/pixmodal.js"></script>
+  <script type="module" src="../js/frontendpix.js"></script>
+  <script type="module" src="../js/privado.js"></script>
+</body>
+</html>

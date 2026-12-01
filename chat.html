@@ -32,7 +32,7 @@
   <link href="styles.css?v=2" rel="stylesheet">
   <link rel="shortcut icon" href="./img/imgicon2.png" />
 </head>
-<body class="chat-page">
+<body class="chat-page" data-sala="geral">
   <nav class="chat-navbar  navbar-dark bg-dark ">
     <!-- CENTRO --  aparece os nomes das salas ---->
 
@@ -69,8 +69,137 @@
         <button id="closeRoomsPanel" type="button" class="rooms-side-close-btn">✕</button>
       </div>
       <div class="rooms-side-list" id="salas-lista">
-        <!-- Os cards das salas com contagem em tempo real são renderizados aqui via salas.js -->
+        <div class="col-12 col-lg-6">
+          <a href="./salas/geral.html" data-sala-id="geral" class="live-room-item room-card active">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-chat-dots"></i></div>
+              <div class="room-content">
+                <strong>Bate papo Geral</strong>
+                <p>Resenha livre e amizades pelo quadradinho</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-geral">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/concurso.html" data-sala-id="concurso" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+              <div class="room-content">
+                <strong>Concurso Público</strong>
+                <p>Acompanhamento e dicas sobre concursos públicos.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-concurso">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/transito.html" data-sala-id="transito" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-sign-stop"></i></div>
+              <div class="room-content">
+                <strong>Trânsito e Transporte</strong>
+                <p>Mobilidade, Metrô e ônibus do DF</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-transito">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/lugares.html" data-sala-id="lugares" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-cup-hot"></i></div>
+              <div class="room-content">
+                <strong>Lugares para sair</strong>
+                <p>Dicas de bares, cafés, lanchonetes e picos no quadradinho</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-lugares">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/eventos.html" data-sala-id="eventos" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-calendar2-day"></i></div>
+              <div class="room-content">
+                <strong>Eventos e Shows</strong>
+                <p>O que fazer no fim de semana em Brasília</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-eventos">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/entretenimento.html" data-sala-id="entretenimento" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-chat-heart"></i></div>
+              <div class="room-content">
+                <strong>Entretenimento</strong>
+                <p>Fala Sobre Filmes, Series, Animes e músicas Favoritos.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-entretenimento">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/games.html" data-sala-id="games" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-controller"></i></div>
+              <div class="room-content">
+                <strong>Games</strong>
+                <p>Recomendação e tudo sobre jogos online.</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-games">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/futebol.html" data-sala-id="futebol" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-trophy"></i></div>
+              <div class="room-content">
+                <strong>Futebol e Esportes</strong>
+                <p>Gama, Brasiliense, peladas e grandes jogos</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-futebol">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/religiao.html" data-sala-id="religiao" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-house-heart"></i></div>
+              <div class="room-content">
+                <strong>Religião e Fé</strong>
+                <p>Conversas, reflexões e eventos religiosos no DF</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-religiao">0 online</span>
+          </a>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <a href="./salas/politica.html" data-sala-id="politica" class="live-room-item room-card">
+            <div class="room-card-left">
+              <div class="room-icon"><i class="bi bi-megaphone"></i></div>
+              <div class="room-content">
+                <strong>Política</strong>
+                <p>Debates, opiniões sobre os bastidores da nossa capital</p>
+              </div>
+            </div>
+            <span class="room-online" id="online-politica">0 online</span>
+          </a>
+        </div>
       </div>
+    
     </div>
 
     <div id="chat-main-column">

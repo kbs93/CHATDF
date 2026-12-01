@@ -15,7 +15,7 @@
 <!-- Bootstrap -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="shortcut icon" href="./img/imgicon2.png" />
+<link rel="shortcut icon" href="../img/imgicon2.png" />
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cookie&family=Lobster&family=Tinos:ital,wght@1,400&display=swap" media="print" onload="this.media='all'">
   
@@ -39,7 +39,7 @@ aria-expanded="false">
 </span>
 </button>
  <a class="navbar-brand align-items-center gap-2" href="#">
-    <span>chatdf.com.br</span>
+    <span>Chatdf.com.br</span>
   </a>
 <div class="collapse navbar-collapse justify-content-end align-items-center" id="navbarNav">
 <ul class="navbar-nav align-items-center gap-lg-2">
@@ -58,19 +58,27 @@ aria-expanded="false">
 
 
 <!-- ================= NOVO HERO MODERNO COM THREE.JS ================= -->
+<!-- ================= HERO MODERNO COM VÍDEO ================= -->
 <header class="hero-modern">
-  <!-- Canvas onde o túnel 3D é renderizado -->
- 
+  <video class="hero-bg-video" autoplay muted loop playsinline preload="metadata" poster="img/ponte2.jfif">
+    <source src="img/video.mp4" type="video/mp4">
+  </video>
 
-  <div class="hero-content">
+  <div class="hero-video-overlay"></div>
+
+<div class="hero-content">
     <img src="img/logochat3.png" alt="chatdf- bate papo do distrito federal" class="hero-logo-img">
     <div class="hero-btn-group">
-      <a href="chat.html" class="hero-btn-primary" id="heroVisitorBtn">Modo Visitante</a>
+      <a href="./salas/geral.html" class="hero-btn-primary" id="heroVisitorBtn">Modo Visitante</a>
       <a href="#" class="hero-btn-secondary open-login" id="heroLoginBtn">login / Entrar</a>
     </div>
   </div>
-</header>
 
+  <div class="hero-video-credit">
+<i class="bi bi-instagram"></i>Vídeo: @Cem_foco
+  </div>
+</header>
+</header>
 
 
 <!----------------==============================================================
@@ -498,8 +506,8 @@ aria-expanded="false">
 </footer>
 
 
-<!-- Biblioteca Three.js -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+
 <script>
   (function initMobileMenu() {
     const toggler = document.querySelector(".navbar-toggler");

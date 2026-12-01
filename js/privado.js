@@ -1,35 +1,354 @@
 // ========================================================================
 // js/privado.js - Bate-Papo Privado Efêmero 1 a 1 (Realtime Database)
 // Arquitetura de Ligação Centralizada (conexoes_pv)
-// Desacoplado: Sem histórico salvo, onDisconnect().remove() e zero custo no Firestore.
+// Persistente durante navegação externa; encerra somente no X ou Logout.
 // ========================================================================
 
 import {
   ref,
   push,
   set,
+  get,
   update,
   onValue,
-  off,
   remove,
   onDisconnect
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import { auth, rtdb } from "./firebase-config.js";
+import {
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { auth, rtdb, db } from "./firebase-config.js";
 import { showToast } from "./ui.js";
+
+const STORAGE_PV_KEY = "chatdf_pv_sessao_ativa";
 
 let chatPrivadoAtivoId = null;
 let ouvinteSessaoAtiva = null;
 let ouvinteConvitesRecebidos = null;
+let uidMonitoradoAtualmente = null;
 let outroUsuarioData = null;
+let totalMensagensVistas = 0;
+let mensagensNaoLidas = 0;
+let mensagensNovasScrollPendentes = 0;
+
+const isSubfolder =
+  window.location.pathname.includes("/salas/") ||
+  window.location.pathname.includes("/uso/");
+const DEFAULT_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
 
 function obterChatId(uid1, uid2) {
-  return [uid1, uid2].sort().join("_");
+  return [String(uid1).trim(), String(uid2).trim()].sort().join("_");
+}
+
+function salvarSessaoPvLocal(chatId, outroDados) {
+  try {
+    if (!chatId || !outroDados?.uid) return;
+    sessionStorage.setItem(
+      STORAGE_PV_KEY,
+      JSON.stringify({
+        chatId,
+        outro: outroDados
+      })
+    );
+  } catch (_) {}
+}
+
+function lerSessaoPvLocal() {
+  try {
+    const bruto = sessionStorage.getItem(STORAGE_PV_KEY);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto);
+    if (parsed?.chatId && parsed?.outro?.uid) return parsed;
+  } catch (_) {}
+  return null;
+}
+
+function limparSessaoPvLocal() {
+  try {
+    sessionStorage.removeItem(STORAGE_PV_KEY);
+  } catch (_) {}
+}
+
+function sanitizarAvatarPv(foto) {
+  if (!foto || typeof foto !== "string") return DEFAULT_AVATAR;
+  const limpa = foto.trim();
+  if (
+    limpa === "img/avatar.png" ||
+    limpa === "./img/avatar.png" ||
+    limpa === "../img/avatar.png" ||
+    limpa === "avatar.png" ||
+    limpa === "/avatar.png"
+  ) {
+    return DEFAULT_AVATAR;
+  }
+  return limpa;
 }
 
 function sanitizarTexto(texto) {
   const div = document.createElement("div");
   div.textContent = texto;
   return div.innerHTML;
+}
+
+function normalizarUrlSegura(urlBruta) {
+  const limpa = String(urlBruta || "").trim();
+  const comProtocolo = /^https?:\/\//i.test(limpa) ? limpa : `https://${limpa}`;
+  try {
+    const parsed = new URL(comProtocolo);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function formatarMensagemComLinks(textoBruto) {
+  const regexUrl = /(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+  let resultado = "";
+  let ultimoIndice = 0;
+  let primeiroLinkValido = null;
+
+  textoBruto.replace(regexUrl, (match, offset) => {
+    resultado += sanitizarTexto(textoBruto.slice(ultimoIndice, offset));
+
+    let urlLimpa = match;
+    let pontuacaoFinal = "";
+    while (/[.,!?;:)\]]$/.test(urlLimpa)) {
+      pontuacaoFinal = urlLimpa.slice(-1) + pontuacaoFinal;
+      urlLimpa = urlLimpa.slice(0, -1);
+    }
+
+    const parsed = normalizarUrlSegura(urlLimpa);
+    if (parsed) {
+      if (!primeiroLinkValido) primeiroLinkValido = parsed;
+      const hrefSeguro = sanitizarTexto(parsed.href);
+      const rotuloSeguro = sanitizarTexto(urlLimpa);
+      resultado += `<a href="${hrefSeguro}" class="privado-link" target="_blank" rel="noopener noreferrer">${rotuloSeguro}</a>${sanitizarTexto(pontuacaoFinal)}`;
+    } else {
+      resultado += sanitizarTexto(match);
+    }
+
+    ultimoIndice = offset + match.length;
+    return match;
+  });
+
+  resultado += sanitizarTexto(textoBruto.slice(ultimoIndice));
+
+  let previewHtml = "";
+  if (primeiroLinkValido) {
+    const host = primeiroLinkValido.hostname.replace(/^www\./i, "");
+    const caminhoBruto = `${primeiroLinkValido.pathname}${primeiroLinkValido.search}`;
+    const caminhoLimpo =
+      caminhoBruto && caminhoBruto !== "/"
+        ? caminhoBruto.length > 42
+          ? `${caminhoBruto.slice(0, 42)}...`
+          : caminhoBruto
+        : "Abrir link externo";
+
+    let icone = "bi-box-arrow-up-right";
+    let tagOrigem = host;
+
+    if (host.includes("youtube.com") || host.includes("youtu.be")) {
+      icone = "bi-play-btn-fill";
+      tagOrigem = "YouTube";
+    } else if (host.includes("instagram.com")) {
+      icone = "bi-instagram";
+      tagOrigem = "Instagram";
+    }
+
+    previewHtml = `
+      <a href="${sanitizarTexto(primeiroLinkValido.href)}" class="privado-link-card" target="_blank" rel="noopener noreferrer">
+        <span class="privado-link-icon"><i class="bi ${icone}"></i></span>
+        <span class="privado-link-meta">
+          <span class="privado-link-host">${sanitizarTexto(tagOrigem)}</span>
+          <span class="privado-link-path">${sanitizarTexto(caminhoLimpo)}</span>
+        </span>
+      </a>
+    `;
+  }
+
+  return { htmlTexto: resultado, previewHtml };
+}
+
+function usuarioEstaNoFinalDoScroll(corpo) {
+  if (!corpo) return true;
+  const distanciaDoFim = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight;
+  return distanciaDoFim <= 48;
+}
+
+function atualizarBotaoIrParaFinal() {
+  const corpo = document.getElementById("privadoCorpoMensagens");
+  const btn = document.getElementById("privadoBtnScrollBottom");
+  const badge = document.getElementById("privadoScrollBadge");
+  if (!corpo || !btn) return;
+
+  if (usuarioEstaNoFinalDoScroll(corpo)) {
+    mensagensNovasScrollPendentes = 0;
+    btn.classList.add("hidden");
+    if (badge) {
+      badge.textContent = "0";
+      badge.classList.add("hidden");
+    }
+    return;
+  }
+
+  btn.classList.remove("hidden");
+  if (badge) {
+    if (mensagensNovasScrollPendentes > 0) {
+      badge.textContent =
+        mensagensNovasScrollPendentes > 99 ? "99+" : String(mensagensNovasScrollPendentes);
+      badge.classList.remove("hidden");
+    } else {
+      badge.textContent = "0";
+      badge.classList.add("hidden");
+    }
+  }
+}
+
+function rolarPrivadoParaFinal(suave = true) {
+  const corpo = document.getElementById("privadoCorpoMensagens");
+  if (!corpo) return;
+  corpo.scrollTo({
+    top: corpo.scrollHeight,
+    behavior: suave ? "smooth" : "auto"
+  });
+  mensagensNovasScrollPendentes = 0;
+  atualizarBotaoIrParaFinal();
+}
+
+// Atualiza a flag emPrivado no nó status/{uid} no Realtime Database
+async function atualizarStatusEmPrivado(emPrivado) {
+  const user = auth.currentUser;
+  if (!user?.uid) return;
+
+  try {
+    const meuStatusRef = ref(rtdb, `status/${user.uid}`);
+    await update(meuStatusRef, {
+      emPrivado: Boolean(emPrivado),
+      lastChanged: Date.now()
+    });
+
+    if (emPrivado) {
+      onDisconnect(meuStatusRef).update({
+        online: false,
+        emPrivado: false,
+        lastChanged: Date.now()
+      });
+    }
+  } catch (err) {
+    console.warn("Falha ao atualizar flag emPrivado:", err);
+  }
+}
+
+// Busca a identidade oficial vinculada exclusivamente ao UID (Firestore -> RTDB -> Fallback)
+async function buscarPerfilOficialPorUid(uid, fallbackNome = "Usuário", fallbackAvatar = DEFAULT_AVATAR) {
+  if (!uid) {
+    return {
+      uid: "",
+      nome: fallbackNome || "Usuário",
+      avatar: sanitizarAvatarPv(fallbackAvatar)
+    };
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, "users", uid));
+    if (userSnap.exists()) {
+      const dados = userSnap.data() || {};
+      return {
+        uid,
+        nome: dados.nome || fallbackNome || "Usuário",
+        avatar: sanitizarAvatarPv(dados.foto || fallbackAvatar)
+      };
+    }
+  } catch (_) {}
+
+  try {
+    const statusSnap = await get(ref(rtdb, `status/${uid}`));
+    if (statusSnap.exists()) {
+      const statusData = statusSnap.val() || {};
+      return {
+        uid,
+        nome: statusData.name || fallbackNome || "Usuário",
+        avatar: sanitizarAvatarPv(statusData.avatar || fallbackAvatar)
+      };
+    }
+  } catch (_) {}
+
+  return {
+    uid,
+    nome: fallbackNome || "Usuário",
+    avatar: sanitizarAvatarPv(fallbackAvatar)
+  };
+}
+
+function atualizarBadgeNaoLidas() {
+  const badge = document.getElementById("privadoUnreadBadge");
+  if (!badge) return;
+
+  if (mensagensNaoLidas > 0) {
+    badge.textContent = mensagensNaoLidas > 99 ? "99+" : String(mensagensNaoLidas);
+    badge.classList.remove("hidden");
+  } else {
+    badge.textContent = "0";
+    badge.classList.add("hidden");
+  }
+}
+
+function sincronizarMensagensRecebidas(mensagensObj) {
+  const corpo = document.getElementById("privadoCorpoMensagens");
+  const container = document.getElementById("containerChatPrivado");
+  if (!corpo || !mensagensObj) return;
+
+  const lista = Object.values(mensagensObj).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  const estaMinimizado =
+    container?.classList.contains("minimizado") ||
+    container?.classList.contains("hidden");
+  const meuUid = auth.currentUser?.uid || window.appState?.currentUser?.uid;
+  const scrollAnterior = corpo.scrollTop;
+  const estavaNoFinal = totalMensagensVistas === 0 || usuarioEstaNoFinalDoScroll(corpo);
+  let chegouNovaMinha = false;
+
+  if (lista.length > totalMensagensVistas) {
+    const novas = lista.slice(totalMensagensVistas);
+    const recebidasDeOutro = novas.filter((m) => m.senderId && m.senderId !== meuUid).length;
+    chegouNovaMinha = novas.some((m) => m.senderId === meuUid);
+
+    if (estaMinimizado) {
+      if (recebidasDeOutro > 0) {
+        mensagensNaoLidas += recebidasDeOutro;
+        atualizarBadgeNaoLidas();
+      }
+    } else {
+      mensagensNaoLidas = 0;
+      atualizarBadgeNaoLidas();
+
+      if (!estavaNoFinal && recebidasDeOutro > 0 && !chegouNovaMinha) {
+        mensagensNovasScrollPendentes += recebidasDeOutro;
+      }
+    }
+  }
+
+  totalMensagensVistas = lista.length;
+
+  corpo.innerHTML = `
+    <div class="privado-aviso-seguranca">
+      <i class="bi bi-shield-check"></i>
+      <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
+    </div>
+  `;
+  lista.forEach((msg) => {
+    renderizarMensagemPrivada(msg);
+  });
+
+  if (estavaNoFinal || chegouNovaMinha || estaMinimizado) {
+    corpo.scrollTop = corpo.scrollHeight;
+    mensagensNovasScrollPendentes = 0;
+  } else {
+    corpo.scrollTop = scrollAnterior;
+  }
+
+  atualizarBotaoIrParaFinal();
 }
 
 function injetarDOMPrivado() {
@@ -46,28 +365,38 @@ function injetarDOMPrivado() {
         <div class="privado-drag-handle"></div>
       </div>
       <div class="privado-header">
+        <span id="privadoUnreadBadge" class="privado-unread-badge hidden">0</span>
         <div class="privado-user-info">
-          <img id="privadoAvatar" src="./img/avatar.png" class="privado-avatar" alt="Avatar">
+          <img id="privadoAvatar" src="${DEFAULT_AVATAR}" class="privado-avatar" alt="Avatar">
           <div class="privado-user-detalhes">
             <span id="privadoNome" class="privado-nome">Usuário</span>
             <span class="privado-status">Privado temporário</span>
           </div>
         </div>
         <div class="privado-header-actions">
-          <button type="button" id="btnMinimizarPrivado" class="privado-btn-header" title="Minimizar">_</button>
-          <button type="button" id="btnFecharPrivado" class="privado-btn-header" title="Encerrar conversa">✕</button>
+          <button type="button" id="btnMinimizarPrivado" class="privado-btn-header" title="Minimizar">
+            <i class="bi bi-dash-lg"></i>
+          </button>
+          <button type="button" id="btnFecharPrivado" class="privado-btn-header" title="Encerrar conversa">
+            <i class="bi bi-x-lg"></i>
+          </button>
         </div>
       </div>
 
       <div id="privadoCorpoMensagens" class="privado-mensagens">
         <div class="privado-aviso-seguranca">
           <i class="bi bi-shield-check"></i>
-          <span>Mensagens efêmeras: esta conversa é apagada ao fechar a janela.</span>
+          <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
         </div>
       </div>
 
-      <form id="privadoFormEnvio" class="privado-input-area">
-        <input type="text" id="privadoInputMsg" placeholder="Mensagem privada..." maxlength="500" autocomplete="off">
+      <button type="button" id="privadoBtnScrollBottom" class="privado-scroll-bottom hidden" title="Ir para o final">
+        <span id="privadoScrollBadge" class="privado-scroll-badge hidden">0</span>
+        <i class="bi bi-chevron-down"></i>
+      </button>
+
+<form id="privadoFormEnvio" class="privado-input-area">
+        <textarea id="privadoInputMsg" rows="1" placeholder="Mensagem privada..." maxlength="500" autocomplete="off"></textarea>
         <button type="submit" id="privadoBtnEnviar" title="Enviar">
           <i class="bi bi-send-fill"></i>
         </button>
@@ -78,7 +407,7 @@ function injetarDOMPrivado() {
     <div id="modalSolicitacaoPrivado" class="modal-solicitacao-pv hidden">
       <div class="card-solicitacao-pv">
         <div class="solicitacao-avatar-wrap">
-          <img id="solicitacaoAvatar" src="./img/avatar.png" alt="Avatar">
+          <img id="solicitacaoAvatar" src="${DEFAULT_AVATAR}" alt="Avatar">
         </div>
         <h5 id="solicitacaoTitulo">Convite de Privado</h5>
         <p id="solicitacaoTexto">Um usuário quer conversar com você no privado.</p>
@@ -96,11 +425,36 @@ function injetarDOMPrivado() {
 
 function configurarEventosDOM() {
   const container = document.getElementById("containerChatPrivado");
+  const corpoMensagens = document.getElementById("privadoCorpoMensagens");
+  const btnScrollBottom = document.getElementById("privadoBtnScrollBottom");
   const form = document.getElementById("privadoFormEnvio");
   const input = document.getElementById("privadoInputMsg");
   const btnFechar = document.getElementById("btnFecharPrivado");
   const btnMinimizar = document.getElementById("btnMinimizarPrivado");
   const btnEnviar = document.getElementById("privadoBtnEnviar");
+
+  let suprimirProximoClickGlobal = false;
+
+  corpoMensagens?.addEventListener("scroll", () => {
+    atualizarBotaoIrParaFinal();
+  }, { passive: true });
+
+  btnScrollBottom?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    rolarPrivadoParaFinal(true);
+  });
+
+  // Mata qualquer click sintetizado pelo mobile na fase de captura antes de chegar nas mensagens do chat
+  document.addEventListener("click", (e) => {
+    if (!suprimirProximoClickGlobal) return;
+    suprimirProximoClickGlobal = false;
+
+    if (e.target.closest("#btnFecharPrivado")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }, true);
 
   container?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -119,12 +473,31 @@ function configurarEventosDOM() {
     container.classList.remove("arrastando");
   };
 
+const ajustarAlturaTextareaPrivado = () => {
+    if (!input) return;
+    input.style.height = "auto";
+    const alturaMaxima = 74;
+    const novaAltura = Math.min(input.scrollHeight, alturaMaxima);
+    input.style.height = `${novaAltura}px`;
+    input.style.overflowY = input.scrollHeight > alturaMaxima ? "auto" : "hidden";
+  };
+
+  input?.addEventListener("input", ajustarAlturaTextareaPrivado);
+
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 576) {
+      e.preventDefault();
+      processarEnvioPrivado();
+    }
+  });
+
   const processarEnvioPrivado = () => {
     const texto = input?.value.trim();
     if (!texto || !chatPrivadoAtivoId) return;
 
     enviarMensagemPrivada(texto);
     input.value = "";
+    ajustarAlturaTextareaPrivado();
     input.focus({ preventScroll: true });
   };
 
@@ -144,9 +517,25 @@ function configurarEventosDOM() {
     processarEnvioPrivado();
   });
 
+  let confirmarFechamentoTimer = null;
+
   btnFechar?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (!btnFechar.classList.contains("confirmando-fechar")) {
+      btnFechar.classList.add("confirmando-fechar");
+      showToast("Toque no X novamente para apagar e sair.");
+
+      clearTimeout(confirmarFechamentoTimer);
+      confirmarFechamentoTimer = setTimeout(() => {
+        btnFechar.classList.remove("confirmando-fechar");
+      }, 3000);
+      return;
+    }
+
+    clearTimeout(confirmarFechamentoTimer);
+    btnFechar.classList.remove("confirmando-fechar");
     resetarPosicaoArrasto();
     encerrarChatPrivado(true);
   });
@@ -237,9 +626,19 @@ function configurarEventosDOM() {
       }
     } catch (_) {}
 
-    if (!hasMoved && container) {
-      resetarPosicaoArrasto();
-      container.classList.remove("minimizado");
+    if (container && container.classList.contains("minimizado")) {
+      suprimirProximoClickGlobal = true;
+      setTimeout(() => {
+        suprimirProximoClickGlobal = false;
+      }, 350);
+
+      if (!hasMoved) {
+        resetarPosicaoArrasto();
+        container.classList.remove("minimizado");
+        mensagensNaoLidas = 0;
+        atualizarBadgeNaoLidas();
+        rolarPrivadoParaFinal(false);
+      }
     }
   };
 
@@ -253,9 +652,9 @@ function configurarEventosDOM() {
   let isDraggingSheet = false;
   let podePuxarJanela = false;
 
-  container?.addEventListener("touchstart", (e) => {
+container?.addEventListener("touchstart", (e) => {
     if (container.classList.contains("minimizado") || window.innerWidth > 576) return;
-    if (e.target.closest("input") || e.target.closest("button") || e.target.closest("#btnFecharPrivado")) return;
+    if (e.target.closest("input") || e.target.closest("textarea") || e.target.closest("button") || e.target.closest("#btnFecharPrivado")) return;
 
     const corpoMsg = document.getElementById("privadoCorpoMensagens");
     if (corpoMsg && e.target.closest("#privadoCorpoMensagens")) {
@@ -312,7 +711,6 @@ async function enviarMensagemPrivada(texto) {
 
     await set(novaMsgRef, {
       senderId: user.uid,
-      senderNome: user.displayName || "Usuário",
       text: texto,
       timestamp: Date.now()
     });
@@ -331,16 +729,17 @@ function renderizarMensagemPrivada(msgData) {
 
   const d = new Date(msgData.timestamp || Date.now());
   const hora = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const { htmlTexto, previewHtml } = formatarMensagemComLinks(msgData.text || "");
 
   const div = document.createElement("div");
   div.className = `privado-balao ${isMinha ? "enviada" : "recebida"}`;
   div.innerHTML = `
-    <span class="privado-texto">${sanitizarTexto(msgData.text)}</span>
+    <span class="privado-texto">${htmlTexto}</span>
+    ${previewHtml}
     <span class="privado-hora">${hora}</span>
   `;
 
   corpo.appendChild(div);
-  corpo.scrollTop = corpo.scrollHeight;
 }
 
 function abrirJanelaPrivadoVisual(avatar, nome) {
@@ -350,16 +749,27 @@ function abrirJanelaPrivadoVisual(avatar, nome) {
   const nomeEl = document.getElementById("privadoNome");
   const corpo = document.getElementById("privadoCorpoMensagens");
 
-  if (avatarEl) avatarEl.src = avatar || "./img/avatar.png";
+  if (avatarEl) {
+    avatarEl.onerror = () => {
+      avatarEl.src = DEFAULT_AVATAR;
+    };
+    avatarEl.src = sanitizarAvatarPv(avatar);
+  }
   if (nomeEl) nomeEl.textContent = nome || "Usuário";
   if (corpo) {
     corpo.innerHTML = `
       <div class="privado-aviso-seguranca">
         <i class="bi bi-shield-check"></i>
-        <span>Mensagens efêmeras: esta conversa é apagada ao fechar a janela.</span>
+        <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
       </div>
     `;
   }
+
+  totalMensagensVistas = 0;
+  mensagensNaoLidas = 0;
+  mensagensNovasScrollPendentes = 0;
+  atualizarBadgeNaoLidas();
+  atualizarBotaoIrParaFinal();
 
   container?.classList.remove("hidden", "minimizado");
 }
@@ -381,21 +791,89 @@ function fecharJanelaPrivadoVisual() {
     corpo.innerHTML = `
       <div class="privado-aviso-seguranca">
         <i class="bi bi-shield-check"></i>
-        <span>Mensagens efêmeras: esta conversa é apagada ao fechar a janela.</span>
+        <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
       </div>
     `;
   }
+
+  mensagensNovasScrollPendentes = 0;
+  atualizarBotaoIrParaFinal();
 }
 
 function desconectarOuvinteSessao() {
-  if (ouvinteSessaoAtiva && chatPrivadoAtivoId) {
-    off(ref(rtdb, `conexoes_pv/${chatPrivadoAtivoId}`));
-    ouvinteSessaoAtiva = null;
+  if (typeof ouvinteSessaoAtiva === "function") {
+    ouvinteSessaoAtiva();
+  }
+  ouvinteSessaoAtiva = null;
+}
+
+function desconectarOuvinteConvites() {
+  if (typeof ouvinteConvitesRecebidos === "function") {
+    ouvinteConvitesRecebidos();
+  }
+  ouvinteConvitesRecebidos = null;
+  uidMonitoradoAtualmente = null;
+}
+
+// Reconecta automaticamente à sessão ativa caso o usuário tenha aberto link externo ou recarregado a aba
+async function restaurarSessaoPrivadaSeExistir(meuUid) {
+  if (!meuUid) return;
+  const salva = lerSessaoPvLocal();
+  if (!salva || !salva.chatId.includes(meuUid)) return;
+
+  try {
+    const sessaoRef = ref(rtdb, `conexoes_pv/${salva.chatId}`);
+    const snap = await get(sessaoRef);
+    const dados = snap.exists() ? snap.val() : null;
+
+    if (!dados || dados.status !== "ativa") {
+      limparSessaoPvLocal();
+      return;
+    }
+
+    desconectarOuvinteSessao();
+    chatPrivadoAtivoId = salva.chatId;
+
+    const perfilOutro = await buscarPerfilOficialPorUid(
+      salva.outro.uid,
+      salva.outro.nome,
+      salva.outro.avatar
+    );
+    outroUsuarioData = {
+      uid: salva.outro.uid,
+      nome: perfilOutro.nome || salva.outro.nome || "Usuário",
+      avatar: sanitizarAvatarPv(perfilOutro.avatar || salva.outro.avatar)
+    };
+    salvarSessaoPvLocal(salva.chatId, outroUsuarioData);
+
+    await atualizarStatusEmPrivado(true);
+    abrirJanelaPrivadoVisual(outroUsuarioData.avatar, outroUsuarioData.nome);
+
+    if (dados.mensagens) {
+      sincronizarMensagensRecebidas(dados.mensagens);
+    }
+
+    ouvinteSessaoAtiva = onValue(sessaoRef, (snapshot) => {
+      if (chatPrivadoAtivoId !== salva.chatId) return;
+      const atual = snapshot.val();
+
+      if (!atual) {
+        showToast("A conversa privada foi encerrada.");
+        encerrarChatPrivado(false);
+        return;
+      }
+
+      if (atual.mensagens) {
+        sincronizarMensagensRecebidas(atual.mensagens);
+      }
+    });
+  } catch (err) {
+    console.warn("Falha ao restaurar sessão privada:", err);
   }
 }
 
 // =========================================================================
-// INICIAR CONVERSA PRIVADA (REMETENTE SOLICITA A LIGAÇÃO)
+// INICIAR CONVERSA PRIVADA (REMETENTE SOLICITA A LIGAÇÃO PELO UID)
 // =========================================================================
 export async function iniciarConversaPrivada(outroUid, outroNome, outroAvatar) {
   const user = auth.currentUser;
@@ -404,7 +882,13 @@ export async function iniciarConversaPrivada(outroUid, outroNome, outroAvatar) {
     return;
   }
 
-  if (user.uid === outroUid) {
+  const alvoUid = String(outroUid || "").trim();
+  if (!alvoUid) {
+    showToast("Usuário inválido para conversa privada.");
+    return;
+  }
+
+  if (user.uid === alvoUid) {
     showToast("Você não pode abrir privado com você mesmo.");
     return;
   }
@@ -416,62 +900,113 @@ export async function iniciarConversaPrivada(outroUid, outroNome, outroAvatar) {
     return;
   }
 
-  const novoChatId = obterChatId(user.uid, outroUid);
+  const novoChatId = obterChatId(user.uid, alvoUid);
+  const janelaAberta =
+    document.getElementById("containerChatPrivado")?.classList.contains("hidden") === false;
 
-  // REGRA DE CONVERSA ÚNICA: Impede chamar outro utilizador se já estiver numa ligação ativa
-  if (chatPrivadoAtivoId && chatPrivadoAtivoId !== novoChatId) {
+  // Só bloqueia se realmente houver uma conversa aberta na tela
+  if (chatPrivadoAtivoId && chatPrivadoAtivoId !== novoChatId && janelaAberta) {
     showToast("Feche a conversa atual no 'X' para iniciar outra.");
     return;
+  }
+
+  // BLOQUEIO INSTANTÂNEO: Verifica se o alvo está online e disponível em status/{alvoUid}
+  try {
+    const statusAlvoSnap = await get(ref(rtdb, `status/${alvoUid}`));
+    const statusAlvo = statusAlvoSnap.exists() ? statusAlvoSnap.val() || {} : null;
+    const agora = Date.now();
+    const estaOnline =
+      statusAlvo &&
+      (statusAlvo.online === true || statusAlvo.online === "true") &&
+      (!statusAlvo.lastChanged || agora - statusAlvo.lastChanged < 120000);
+
+    if (!estaOnline) {
+      const nomeOffline = statusAlvo?.name || outroNome || "Este usuário";
+      showToast(`${nomeOffline} não está online no momento.`);
+      return;
+    }
+
+    if (statusAlvo.emPrivado === true) {
+      const nomeOcupado = statusAlvo.name || outroNome || "Este usuário";
+      showToast(`${nomeOcupado} já está em uma conversa privada no momento.`);
+      return;
+    }
+  } catch (err) {
+    console.warn("Não foi possível verificar status online/emPrivado:", err);
+  }
+
+  // Se havia uma chamada anterior pendente sem janela aberta, limpa antes de iniciar a nova
+  if (chatPrivadoAtivoId && chatPrivadoAtivoId !== novoChatId && !janelaAberta) {
+    const antigoChatId = chatPrivadoAtivoId;
+    const antigoAlvoUid = outroUsuarioData?.uid;
+    desconectarOuvinteSessao();
+    remove(ref(rtdb, `conexoes_pv/${antigoChatId}`)).catch(() => {});
+    if (antigoAlvoUid) {
+      remove(ref(rtdb, `solicitacoes_pv/${antigoAlvoUid}/${user.uid}`)).catch(() => {});
+    }
+    chatPrivadoAtivoId = null;
   }
 
   injetarDOMPrivado();
   desconectarOuvinteSessao();
 
   chatPrivadoAtivoId = novoChatId;
+
+  const meuNomeReal =
+    window.__currentProfileData?.nome ||
+    window.appState?.currentUser?.nome ||
+    user.displayName ||
+    "Usuário";
+
+  const meuAvatarReal = sanitizarAvatarPv(
+    window.__currentProfileData?.foto ||
+    window.appState?.currentUser?.foto ||
+    user.photoURL ||
+    DEFAULT_AVATAR
+  );
+
+  // Busca a identidade oficial do destinatário vinculada ao UID dele
+  const perfilAlvo = await buscarPerfilOficialPorUid(alvoUid, outroNome, outroAvatar);
   outroUsuarioData = {
-    uid: outroUid,
-    nome: outroNome || "Usuário",
-    avatar: outroAvatar || "./img/avatar.png"
+    uid: alvoUid,
+    nome: perfilAlvo.nome || outroNome || "Usuário",
+    avatar: sanitizarAvatarPv(perfilAlvo.avatar || outroAvatar)
   };
 
-const sessaoRef = ref(rtdb, `conexoes_pv/${novoChatId}`);
-  const solicitacaoRef = ref(rtdb, `solicitacoes_pv/${outroUid}/${user.uid}`);
+  const sessaoRef = ref(rtdb, `conexoes_pv/${novoChatId}`);
+  const solicitacaoRef = ref(rtdb, `solicitacoes_pv/${alvoUid}/${user.uid}`);
 
-  // Regista o nó da sessão
+  // Regista o nó da sessão com UIDs e dados reais
   await set(sessaoRef, {
     remetenteUid: user.uid,
-    remetenteNome: user.displayName || "Usuário",
-    remetenteAvatar: user.photoURL || "./img/avatar.png",
-    destinatarioUid: outroUid,
+    remetenteNome: meuNomeReal,
+    remetenteAvatar: meuAvatarReal,
+    destinatarioUid: alvoUid,
     status: "aguardando",
     timestamp: Date.now()
   });
 
-  // Regista na caixa direta do destinatário (garante o alerta imediato)
+  // Envia o convite para a caixa exclusiva do destinatário
   await set(solicitacaoRef, {
     chatId: novoChatId,
     remetenteUid: user.uid,
-    remetenteNome: user.displayName || "Usuário",
-    remetenteAvatar: user.photoURL || "./img/avatar.png",
+    remetenteNome: meuNomeReal,
+    remetenteAvatar: meuAvatarReal,
     status: "aguardando",
     timestamp: Date.now()
   });
 
-  onDisconnect(sessaoRef).remove();
+  // Limpa apenas o convite pendente se cair antes de aceitar; a sessão ativa só fecha no X ou Logout
   onDisconnect(solicitacaoRef).remove();
 
   showToast(`Chamando ${outroUsuarioData.nome} no privado...`);
 
-  // Garante que, se o remetente cair ou fechar a janela, o nó é destruído
-  onDisconnect(sessaoRef).remove();
-
-  showToast(`Chamando ${outroUsuarioData.nome} no privado...`);
-
-  // O remetente escuta o nó da ligação para reagir à aceitação ou recusa
+  // O remetente escuta exclusivamente o túnel matemático do par (UID_menor_UID_maior)
   ouvinteSessaoAtiva = onValue(sessaoRef, (snapshot) => {
+    if (chatPrivadoAtivoId !== novoChatId) return;
     const dados = snapshot.val();
 
-    // Se o nó foi apagado (por exemplo, encerramento ou saída súbita)
+    // Se o nó foi apagado (encerramento explícito no X ou Logout do outro usuário)
     if (!dados) {
       if (document.getElementById("containerChatPrivado")?.classList.contains("hidden") === false) {
         showToast("A conversa privada foi encerrada.");
@@ -480,53 +1015,55 @@ const sessaoRef = ref(rtdb, `conexoes_pv/${novoChatId}`);
       return;
     }
 
-    // 1. Destinatário recusou a conversa
-    if (dados.status === "recusada") {
-      showToast(`${outroUsuarioData?.nome || "O usuário"} Conversa não aceita.`);
+    // Validação estrita: garante que o túnel pertence exatamente a este par de UIDs
+    if (dados.remetenteUid !== user.uid || dados.destinatarioUid !== alvoUid) {
+      return;
+    }
+
+    // 1. Destinatário recusou ou estava ocupado
+    if (dados.status === "recusada" || dados.status === "ocupado") {
+      const msgStatus =
+        dados.status === "ocupado"
+          ? `${outroUsuarioData?.nome || "O usuário"} já está em uma conversa privada no momento.`
+          : `${outroUsuarioData?.nome || "O usuário"} não aceitou a conversa.`;
+      showToast(msgStatus);
       desconectarOuvinteSessao();
       remove(sessaoRef).catch(() => {});
       encerrarChatPrivado(false);
       return;
     }
 
-    // 2. Destinatário aceitou a conversa: abre a janela e carrega as mensagens
+    // 2. Destinatário aceitou a conversa: marca meu emPrivado = true, salva sessão local e abre janela
     if (dados.status === "ativa") {
+      salvarSessaoPvLocal(novoChatId, outroUsuarioData);
       const container = document.getElementById("containerChatPrivado");
       if (container && container.classList.contains("hidden")) {
+        atualizarStatusEmPrivado(true);
         abrirJanelaPrivadoVisual(outroUsuarioData.avatar, outroUsuarioData.nome);
       }
 
-      // Renderiza as mensagens trocadas em tempo real
-      const corpo = document.getElementById("privadoCorpoMensagens");
-      if (corpo && dados.mensagens) {
-        corpo.innerHTML = `
-          <div class="privado-aviso-seguranca">
-            <i class="bi bi-shield-check"></i>
-            <span>Mensagens efêmeras: esta conversa é apagada ao fechar a janela.</span>
-          </div>
-        `;
-        Object.values(dados.mensagens).forEach((msg) => {
-          renderizarMensagemPrivada(msg);
-        });
+      if (dados.mensagens) {
+        sincronizarMensagensRecebidas(dados.mensagens);
       }
     }
   });
 }
 
 // =========================================================================
-// MONITORAR CONVITES RECEBIDOS (DESTINATÁRIO ESCUTA SE ESTÁ A SER CHAMADO)
+// MONITORAR CONVITES RECEBIDOS (CAIXA EXCLUSIVA DO MEU UID)
 // =========================================================================
 export function monitorarSolicitacoesRecebidas(meuUid) {
   if (!meuUid) return;
-
-  // Escuta diretamente a caixa do utilizador (já permitida nas suas regras)
-  const minhaCaixaRef = ref(rtdb, `solicitacoes_pv/${meuUid}`);
-
-  if (ouvinteConvitesRecebidos) {
-    off(minhaCaixaRef);
+  if (uidMonitoradoAtualmente === meuUid && typeof ouvinteConvitesRecebidos === "function") {
+    return;
   }
 
-  ouvinteConvitesRecebidos = onValue(minhaCaixaRef, (snapshot) => {
+  desconectarOuvinteConvites();
+  uidMonitoradoAtualmente = meuUid;
+
+  const minhaCaixaRef = ref(rtdb, `solicitacoes_pv/${meuUid}`);
+
+  ouvinteConvitesRecebidos = onValue(minhaCaixaRef, async (snapshot) => {
     const dados = snapshot.val();
     const modal = document.getElementById("modalSolicitacaoPrivado");
 
@@ -535,24 +1072,61 @@ export function monitorarSolicitacoesRecebidas(meuUid) {
       return;
     }
 
-    const pendentes = Object.entries(dados).filter(([_, item]) => item.status === "aguardando");
+    const agora = Date.now();
+    const pendentes = [];
+
+    Object.entries(dados).forEach(([chaveUid, item]) => {
+      if (!item || item.status !== "aguardando") return;
+
+      // Remove automaticamente convites expirados (mais de 45 segundos)
+      if (item.timestamp && agora - item.timestamp > 45000) {
+        remove(ref(rtdb, `solicitacoes_pv/${meuUid}/${chaveUid}`)).catch(() => {});
+        return;
+      }
+
+      // Trava de Ocupado: se já estou conversando com outra pessoa, recusa automaticamente antes de abrir na tela
+      const chatIdCandidato = obterChatId(meuUid, chaveUid);
+      const janelaAberta =
+        document.getElementById("containerChatPrivado")?.classList.contains("hidden") === false;
+
+      if (chatPrivadoAtivoId && chatPrivadoAtivoId !== chatIdCandidato && janelaAberta) {
+        remove(ref(rtdb, `solicitacoes_pv/${meuUid}/${chaveUid}`)).catch(() => {});
+        update(ref(rtdb, `conexoes_pv/${chatIdCandidato}`), { status: "ocupado" }).catch(() => {});
+        return;
+      }
+
+      pendentes.push([chaveUid, item]);
+    });
+
     if (!pendentes.length) {
       modal?.classList.add("hidden");
       return;
     }
 
-    const [remetenteUid, convite] = pendentes[pendentes.length - 1];
-    const chatId = convite.chatId || obterChatId(meuUid, remetenteUid);
+    // Ordena pelo timestamp mais recente
+    pendentes.sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0));
+    const [remetenteUid, conviteRaw] = pendentes[pendentes.length - 1];
+    const chatId = obterChatId(meuUid, remetenteUid);
 
-    if (chatPrivadoAtivoId && chatPrivadoAtivoId !== chatId) {
+    // Consulta a identidade oficial pelo UID usando os dados do convite como fallback seguro
+    const perfilRemetente = await buscarPerfilOficialPorUid(
+      remetenteUid,
+      conviteRaw?.remetenteNome || "Usuário",
+      conviteRaw?.remetenteAvatar || DEFAULT_AVATAR
+    );
+
+    // Revalida após a consulta assíncrona se o usuário não entrou em outra conversa nesse meio tempo
+    const janelaAindaAberta =
+      document.getElementById("containerChatPrivado")?.classList.contains("hidden") === false;
+    if (chatPrivadoAtivoId && chatPrivadoAtivoId !== chatId && janelaAindaAberta) {
       return;
     }
 
-    exibirModalConvite(chatId, convite);
+    exibirModalConvite(chatId, perfilRemetente);
   });
 }
 
-function exibirModalConvite(chatId, convite) {
+function exibirModalConvite(chatId, perfilRemetente) {
   injetarDOMPrivado();
 
   const modal = document.getElementById("modalSolicitacaoPrivado");
@@ -564,61 +1138,65 @@ function exibirModalConvite(chatId, convite) {
 
   if (!modal) return;
 
-  if (avatar) avatar.src = convite.remetenteAvatar || "./img/avatar.png";
-  if (titulo) titulo.textContent = `${convite.remetenteNome}`;
-  if (texto) texto.textContent = `${convite.remetenteNome} chamou você para uma conversa privada.`;
+  if (avatar) {
+    avatar.onerror = () => {
+      avatar.src = DEFAULT_AVATAR;
+    };
+    avatar.src = sanitizarAvatarPv(perfilRemetente.avatar);
+  }
+  if (titulo) titulo.textContent = perfilRemetente.nome || "Usuário";
+  if (texto) texto.textContent = `${perfilRemetente.nome || "Usuário"} chamou você para uma conversa privada.`;
 
   modal.classList.remove("hidden");
 
   // AÇÃO AO CLICAR EM CONVERSAR (ACEITAR)
-// AÇÃO AO CLICAR EM CONVERSAR (ACEITAR)
   btnAceitar.onclick = async () => {
     modal.classList.add("hidden");
     const user = auth.currentUser;
     if (!user) return;
 
     // Limpa o convite da caixa de entrada
-    remove(ref(rtdb, `solicitacoes_pv/${user.uid}/${convite.remetenteUid}`)).catch(() => {});
+    remove(ref(rtdb, `solicitacoes_pv/${user.uid}/${perfilRemetente.uid}`)).catch(() => {});
 
     desconectarOuvinteSessao();
 
     chatPrivadoAtivoId = chatId;
     outroUsuarioData = {
-      uid: convite.remetenteUid,
-      nome: convite.remetenteNome,
-      avatar: convite.remetenteAvatar
+      uid: perfilRemetente.uid,
+      nome: perfilRemetente.nome || "Usuário",
+      avatar: sanitizarAvatarPv(perfilRemetente.avatar)
     };
+    salvarSessaoPvLocal(chatId, outroUsuarioData);
 
     const sessaoRef = ref(rtdb, `conexoes_pv/${chatId}`);
 
-    // Ativa a ligação
+    // Ativa a ligação e marca meu emPrivado = true no RTDB
     await update(sessaoRef, {
       status: "ativa"
     });
-
-    onDisconnect(sessaoRef).remove();
+    await atualizarStatusEmPrivado(true);
 
     abrirJanelaPrivadoVisual(outroUsuarioData.avatar, outroUsuarioData.nome);
 
     ouvinteSessaoAtiva = onValue(sessaoRef, (snapshot) => {
+      if (chatPrivadoAtivoId !== chatId) return;
       const dados = snapshot.val();
+
       if (!dados) {
         showToast("A conversa privada foi encerrada.");
         encerrarChatPrivado(false);
         return;
       }
 
-      const corpo = document.getElementById("privadoCorpoMensagens");
-      if (corpo && dados.mensagens) {
-        corpo.innerHTML = `
-          <div class="privado-aviso-seguranca">
-            <i class="bi bi-shield-check"></i>
-            <span>Mensagens efêmeras: esta conversa é apagada ao fechar a janela.</span>
-          </div>
-        `;
-        Object.values(dados.mensagens).forEach((msg) => {
-          renderizarMensagemPrivada(msg);
-        });
+      if (
+        (dados.remetenteUid && dados.remetenteUid !== perfilRemetente.uid) ||
+        (dados.destinatarioUid && dados.destinatarioUid !== user.uid)
+      ) {
+        return;
+      }
+
+      if (dados.mensagens) {
+        sincronizarMensagensRecebidas(dados.mensagens);
       }
     });
   };
@@ -629,26 +1207,11 @@ function exibirModalConvite(chatId, convite) {
     const user = auth.currentUser;
 
     if (user) {
-      remove(ref(rtdb, `solicitacoes_pv/${user.uid}/${convite.remetenteUid}`)).catch(() => {});
+      remove(ref(rtdb, `solicitacoes_pv/${user.uid}/${perfilRemetente.uid}`)).catch(() => {});
     }
 
     try {
       const sessaoRef = ref(rtdb, `conexoes_pv/${chatId}`);
-      await update(sessaoRef, {
-        status: "recusada"
-      });
-    } catch (e) {
-      console.warn("Falha ao atualizar recusa da ligação:", e);
-    }
-  };
-
-  // AÇÃO AO CLICAR EM RECUSAR
-  btnRecusar.onclick = async () => {
-    modal.classList.add("hidden");
-
-    try {
-      const sessaoRef = ref(rtdb, `conexoes_pv/${chatId}`);
-      // Marca como recusada para notificar imediatamente o remetente
       await update(sessaoRef, {
         status: "recusada"
       });
@@ -659,12 +1222,14 @@ function exibirModalConvite(chatId, convite) {
 }
 
 // =========================================================================
-// ENCERRAMENTO E LIMPEZA TOTAL DA SESSÃO PRIVADA
+// ENCERRAMENTO E LIMPEZA TOTAL DA SESSÃO PRIVADA (SOMENTE NO X OU LOGOUT)
 // =========================================================================
 export function encerrarChatPrivado(destruirNoBanco = true) {
   const chatIdParaRemover = chatPrivadoAtivoId;
 
   desconectarOuvinteSessao();
+  atualizarStatusEmPrivado(false);
+  limparSessaoPvLocal();
 
   if (destruirNoBanco && chatIdParaRemover) {
     remove(ref(rtdb, `conexoes_pv/${chatIdParaRemover}`)).catch(() => {});
@@ -672,6 +1237,10 @@ export function encerrarChatPrivado(destruirNoBanco = true) {
 
   chatPrivadoAtivoId = null;
   outroUsuarioData = null;
+  totalMensagensVistas = 0;
+  mensagensNaoLidas = 0;
+  mensagensNovasScrollPendentes = 0;
+  atualizarBadgeNaoLidas();
 
   fecharJanelaPrivadoVisual();
 }
@@ -680,6 +1249,7 @@ function inicializarSeguro() {
   injetarDOMPrivado();
   if (auth.currentUser) {
     monitorarSolicitacoesRecebidas(auth.currentUser.uid);
+    restaurarSessaoPrivadaSeExistir(auth.currentUser.uid);
   }
 }
 
@@ -694,16 +1264,14 @@ document.addEventListener("chatdf:user-ready", (e) => {
   if (user?.uid) {
     injetarDOMPrivado();
     monitorarSolicitacoesRecebidas(user.uid);
+    restaurarSessaoPrivadaSeExistir(user.uid);
   }
 });
 
+// Ao clicar no botão Sair do site, encerra e apaga a conversa do banco
 document.addEventListener("chatdf:user-logout", () => {
-  encerrarChatPrivado(false);
-  const user = auth.currentUser;
-  if (ouvinteConvitesRecebidos && user) {
-    off(ref(rtdb, `solicitacoes_pv/${user.uid}`));
-    ouvinteConvitesRecebidos = null;
-  }
+  encerrarChatPrivado(true);
+  desconectarOuvinteConvites();
 });
 
 window.iniciarConversaPrivada = iniciarConversaPrivada;

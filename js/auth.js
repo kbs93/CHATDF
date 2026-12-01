@@ -24,7 +24,9 @@ const USER_AREA_CACHE_KEY = "chatdf_user_area_cache";
 const urlParams = new URLSearchParams(window.location.search);
 
 // AJUSTADO (Detecta automaticamente se está na subpasta /uso/):
-const isSubfolder = window.location.pathname.includes("/uso/");
+const isSubfolder =
+  window.location.pathname.includes("/uso/") ||
+  window.location.pathname.includes("/salas/");
 const DEFAULT_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
 
 function sanitizeAvatarUrl(photo) {
@@ -212,13 +214,13 @@ function renderLoggedOutUserArea(userArea, isChatPage) {
 
   if (!isChatPage) {
     userArea.innerHTML = `<a class="nav-link" id="btnLogin" href="#">
-      <img src="img/avatar.png" height="65px" width="65px" style="padding:1px; margin-top: -8px;">
+      <img src="${DEFAULT_AVATAR}" height="65px" width="65px" style="padding:1px; margin-top: -8px;">
     </a>`;
     return;
   }
 
   userArea.innerHTML = `<a class="nav-link" id="btnLogin" href="#">
-    <img src="./img/avatar.png" height="65px" width="85px" style="padding:1px; margin-top:2px;">
+    <img src="${DEFAULT_AVATAR}" height="65px" width="85px" style="padding:1px; margin-top:2px;">
   </a>`;
 }
 
@@ -227,10 +229,10 @@ function restoreCachedUserArea(userArea, isChatPage) {
 
   if (cached?.isLoggedIn) {
     if (userArea) {
-      renderLoggedUserArea(
+ renderLoggedUserArea(
         userArea,
         cached.profileName || "Usuário",
-        cached.profilePhoto || "img/avatar.png",
+        sanitizeAvatarUrl(cached.profilePhoto),
       );
     }
     // Aplica o estado logado no Hero imediatamente no 1º milissegundo pelo cache
@@ -266,7 +268,9 @@ export function initAuth(showToast) {
   const userArea = document.getElementById("userArea");
   const loginTopBtn = document.getElementById("btnLogin");
   // Detectar se está no chat.html
-  const isChatPage = window.location.pathname.includes("chat.html");
+ const isChatPage =
+    window.location.pathname.includes("chat.html") ||
+    document.body.classList.contains("chat-page");
   restoreCachedUserArea(userArea, isChatPage);
   // SOMENTE NO CHAT.HTML: esconder o botão "Inscreva-se"
   if (isChatPage && loginTopBtn) {

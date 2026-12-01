@@ -12,6 +12,10 @@ import {
 import { rtdb } from "./firebase-config.js";
 
 const TEMPO_LIMITE_OFFLINE_MS = 120000; // 2 minutos de tolerância sem sinal
+const isSubfolder =
+  window.location.pathname.includes("/salas/") ||
+  window.location.pathname.includes("/uso/");
+const DEFAULT_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
 
 /**
  * Atualiza ou define o status de um usuário específico no nó status/{userId}
@@ -52,6 +56,16 @@ let currentTrackingUser = null;
 let lastRegisteredRoom = null;
 let roomDebounceTimeout = null;
 
+function marcarOfflineAoSair() {
+  if (!currentTrackingUser?.uid) return;
+  const refSaida = ref(rtdb, "status/" + currentTrackingUser.uid);
+  update(refSaida, {
+    online: false,
+    emPrivado: false,
+    lastChanged: Date.now(),
+  }).catch(() => {});
+}
+
 export async function trackUserRoomPresence(
   user,
   appState,
@@ -72,8 +86,7 @@ export async function trackUserRoomPresence(
       appState?.currentUser?.avatar ||
       window.__currentProfileData?.foto ||
       user.photoURL ||
-      "./img/avatar.png";
-
+      DEFAULT_AVATAR;
     const nomeReal =
       appState?.currentUser?.nome ||
       appState?.currentUser?.displayNameChat ||
@@ -85,6 +98,7 @@ export async function trackUserRoomPresence(
       name: nomeReal,
       avatar: fotoReal,
       online: true,
+      emPrivado: false,
       sala: getSalaAtual(),
       lastChanged: Date.now(),
       ...vipData,
@@ -98,9 +112,10 @@ export async function trackUserRoomPresence(
       if (snap.val() === true && currentTrackingUser?.uid) {
         const refAtiva = ref(rtdb, "status/" + currentTrackingUser.uid);
 
-        // Arma a desconexão suave no servidor
+        // Arma a desconexão suave no servidor (limpa online e emPrivado)
         await onDisconnect(refAtiva).update({
           online: false,
+          emPrivado: false,
           lastChanged: Date.now(),
         });
 
@@ -130,6 +145,12 @@ export async function trackUserRoomPresence(
       console.warn("Falha no batimento de presença:", err);
     }
   }, 45000);
+
+  // 4. Desconexão imediata ao fechar a aba ou sair da página
+  window.removeEventListener("pagehide", marcarOfflineAoSair);
+  window.removeEventListener("beforeunload", marcarOfflineAoSair);
+  window.addEventListener("pagehide", marcarOfflineAoSair);
+  window.addEventListener("beforeunload", marcarOfflineAoSair);
 }
 
 // ========================================================================
