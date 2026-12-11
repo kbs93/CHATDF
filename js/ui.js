@@ -303,22 +303,34 @@ Object.defineProperty(window, "selectedColor", {
     console.warn("Alteração bloqueada");
   },
 });
+
+
+
+
+
 // EDITA todos os aviso que aparece no chat
-export function showToast(message, type = "error") {
+export function showToast(message) {
+  // Remove imediatamente qualquer toast anterior para nunca empilhar na tela
+  const existingToast = document.querySelector(".custom-toast");
+  if (existingToast) {
+    existingToast.remove();
+  }
+
   const toast = document.createElement("div");
-  toast.className = `custom-toast ${type}`;
-  toast.innerHTML = `
-    <span class="icon"></span>
-    <span>${message}</span>
-  `;
+  toast.className = "custom-toast";
+  toast.textContent = message;
+
   document.body.appendChild(toast);
-  setTimeout(() => toast.classList.add("show"), 10);
+
+  requestAnimationFrame(() => {
+    toast.classList.add("show");
+  });
+
   setTimeout(() => {
     toast.classList.remove("show");
-    setTimeout(() => toast.remove(), 200);
-  }, 2000);
+    setTimeout(() => toast.remove(), 250);
+  }, 2500);
 }
-
 /* Destaca @menções como "badges cor do nome do usuario dentro da menção"
 export function highlightMentions(text) {
   return text.replace(/@(\w+)/g, (_, nome) => {

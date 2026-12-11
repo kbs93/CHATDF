@@ -145,7 +145,12 @@ function showEditProfileTooltip() {
 // EDITA O PERFIL NO INDEX 08-05-2026
 function renderLoggedUserArea(userArea, profileName, profilePhoto) {
   if (!userArea) return;
-
+  profileName = String(profileName || "Usuário")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
   userArea.innerHTML = `
 <div class="user-menu-wrap">
 
@@ -293,9 +298,9 @@ export function initAuth(showToast) {
       try {
         const userRef = doc(db, "users", user.uid);
         const userSnap = await getDoc(userRef);
-
         if (!userSnap.exists()) {
           const defaultPhoto = sanitizeAvatarUrl(user.photoURL);
+          const agora = Date.now();
 
           const userData = {
             nome: user.displayName || "Usuário",
@@ -303,8 +308,11 @@ export function initAuth(showToast) {
             foto: defaultPhoto,
             cidade: "",
             telefone: "",
-            lastLogin: Date.now(),
-            createdAt: Date.now(),
+           politicaPrivacidadeAceita: true,
+            termosUsoAceitos: true,
+            aceiteTermosEPrivacidadeEm: agora,
+            lastLogin: agora,
+            createdAt: agora,
           };
 
           await setDoc(userRef, userData);
@@ -324,11 +332,18 @@ export function initAuth(showToast) {
             dbUser.foto || dbUser.avatar || dbUser.photoURL || user.photoURL,
           );
 
-          await updateDoc(userRef, {
+          const dadosAtualizacao = {
             email: user.email || dbUser.email || "",
             foto: profilePhoto,
             lastLogin: Date.now(),
-          });
+          };
+
+      if (!dbUser.aceiteTermosEPrivacidadeEm) {
+            dadosAtualizacao.politicaPrivacidadeAceita = true;
+            dadosAtualizacao.termosUsoAceitos = true;
+            dadosAtualizacao.aceiteTermosEPrivacidadeEm = Date.now();
+          }
+          await updateDoc(userRef, dadosAtualizacao);
         }
       } catch (err) {
         console.error("Erro ao salvar usuário:", err);
@@ -492,10 +507,29 @@ export function initAuth(showToast) {
     if (heroVisitorBtn) heroVisitorBtn.textContent = "Modo Visitante";
     if (heroLoginBtn) heroLoginBtn.classList.remove("bloqueado");
 
+
+const acceptTermsCheckbox = document.getElementById("acceptTermsCheckbox");
+
+    const sincronizarEstadoBotaoGoogle = () => {
+      if (!loginBtnModal) return;
+      if (acceptTermsCheckbox) {
+        loginBtnModal.disabled = !acceptTermsCheckbox.checked;
+      } else {
+        loginBtnModal.disabled = false;
+      }
+    };
+
+    if (acceptTermsCheckbox) {
+      acceptTermsCheckbox.checked = false;
+      acceptTermsCheckbox.onchange = sincronizarEstadoBotaoGoogle;
+    }
+
     // evento para abrir modal quando clicar
     const newLoginBtn = document.getElementById("btnLogin");
     if (newLoginBtn) {
       newLoginBtn.onclick = () => {
+        if (acceptTermsCheckbox) acceptTermsCheckbox.checked = false;
+        sincronizarEstadoBotaoGoogle();
         const modal = document.getElementById("loginModal");
         if (modal) modal.classList.remove("hidden");
       };
@@ -503,9 +537,15 @@ export function initAuth(showToast) {
 
     // Botão Google
     if (loginBtnModal) {
-      loginBtnModal.style.display = "block";
+      loginBtnModal.style.display = "flex";
+      sincronizarEstadoBotaoGoogle();
 
       loginBtnModal.onclick = async () => {
+        if (acceptTermsCheckbox && !acceptTermsCheckbox.checked) {
+          showToast("Aceite a Política de Privacidade e os Termos de Uso para continuar.");
+          return;
+        }
+
         if (googleLoginInProgress) return;
 
         googleLoginInProgress = true;
@@ -541,9 +581,10 @@ export function initAuth(showToast) {
           if (modal) modal.classList.remove("hidden");
         } finally {
           googleLoginInProgress = false;
-          loginBtnModal.disabled = false;
+          sincronizarEstadoBotaoGoogle();
         }
       };
     }
+
   });
 }

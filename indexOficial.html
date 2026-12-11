@@ -192,15 +192,21 @@ aria-expanded="false">
             <h1>Entrar com sua conta</h1>
             <p>O ponto de encontro digital do Distrito Federal</p>
 
-            <button type="button" id="googleModalBtn" class="social google">
+            <button type="button" id="googleModalBtn" class="social google" disabled>
               <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google">
               <span>Continuar com o Google</span>
             </button>
 
-            <p class="terms">
-              Ao continuar, você concorda com a<br>
-              <a href="privacidade.html" id="openPrivacyModalBtn">Política de Privacidade</a>.
-            </p>
+            <div class="terms-check-box">
+              <p class="terms-intro">Ao continuar, você concorda com a</p>
+              <label class="terms-check-label" for="acceptTermsCheckbox">
+                <input type="checkbox" id="acceptTermsCheckbox">
+                <span>
+                  <a href="privacidade.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os
+                  <a href="termos.html" target="_blank" rel="noopener noreferrer">Termos de Uso</a>.
+                </span>
+              </label>
+            </div>
           </div>
         </div>
       </div>

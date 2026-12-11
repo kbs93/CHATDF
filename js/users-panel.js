@@ -80,7 +80,12 @@ function buildOnlineUserItem(user) {
   item.className = "online-user";
 
   const avatar = sanitizeAvatar(user.avatar);
-  const name = user.name || "Usuário";
+const name = String(user.name || "Usuário")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
   const {
     classeEfeito: classeEfeitoNome,

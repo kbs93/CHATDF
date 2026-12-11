@@ -20,6 +20,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { auth, rtdb, db } from "./firebase-config.js";
 import { showToast } from "./ui.js";
+import {
+  usuarioJaFoiDenunciado,
+  usuarioEstaBloqueadoPorMim,
+  bloquearUsuarioParaMim,
+} from "./bloqueio.js";
 
 const STORAGE_PV_KEY = "chatdf_pv_sessao_ativa";
 
@@ -36,6 +41,15 @@ const isSubfolder =
   window.location.pathname.includes("/salas/") ||
   window.location.pathname.includes("/uso/");
 const DEFAULT_AVATAR = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
+
+function getAvisoSegurancaHTML() {
+  return `
+    <div class="privado-aviso-seguranca">
+      <i class="bi bi-shield-check"></i>
+      <span>"Mensagens temporárias: o histórico some ao fechar no X. Nunca envie Pix, dinheiro ou dados pessoais. Chatdf nao se responsabiliza por mensagens trocadas neste espaço."</span>
+    </div>
+  `;
+}
 
 function obterChatId(uid1, uid2) {
   return [String(uid1).trim(), String(uid2).trim()].sort().join("_");
@@ -328,16 +342,11 @@ function sincronizarMensagensRecebidas(mensagensObj) {
       }
     }
   }
+totalMensagensVistas = lista.length;
 
-  totalMensagensVistas = lista.length;
-
-  corpo.innerHTML = `
-    <div class="privado-aviso-seguranca">
-      <i class="bi bi-shield-check"></i>
-      <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
-    </div>
-  `;
+  corpo.innerHTML = getAvisoSegurancaHTML();
   lista.forEach((msg) => {
+
     renderizarMensagemPrivada(msg);
   });
 
@@ -373,7 +382,10 @@ function injetarDOMPrivado() {
             <span class="privado-status">Privado temporário</span>
           </div>
         </div>
-        <div class="privado-header-actions">
+  <div class="privado-header-actions">
+          <button type="button" id="btnDenunciarPrivado" class="privado-btn-header" title="Opções de segurança">
+            <i class="bi bi-flag-fill"></i>
+          </button>
           <button type="button" id="btnMinimizarPrivado" class="privado-btn-header" title="Minimizar">
             <i class="bi bi-dash-lg"></i>
           </button>
@@ -383,14 +395,25 @@ function injetarDOMPrivado() {
         </div>
       </div>
 
+      <!-- Mini-menu flutuante de Bloqueio e Denúncia -->
+      <div id="privadoMenuAcoes" class="privado-menu-acoes hidden">
+        <button type="button" id="btnPvAcaoBloquear" class="privado-menu-item">
+          <i class="bi bi-slash-circle"></i>
+          <span>Bloquear usuário</span>
+        </button>
+        <div class="privado-menu-divisor"></div>
+        <button type="button" id="btnPvAcaoDenunciar" class="privado-menu-item danger">
+          <i class="bi bi-exclamation-circle"></i>
+          <span>Denunciar</span>
+        </button>
+      </div>
+
       <div id="privadoCorpoMensagens" class="privado-mensagens">
-        <div class="privado-aviso-seguranca">
-          <i class="bi bi-shield-check"></i>
-          <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
-        </div>
+        ${getAvisoSegurancaHTML()}
       </div>
 
       <button type="button" id="privadoBtnScrollBottom" class="privado-scroll-bottom hidden" title="Ir para o final">
+    
         <span id="privadoScrollBadge" class="privado-scroll-badge hidden">0</span>
         <i class="bi bi-chevron-down"></i>
       </button>
@@ -427,8 +450,9 @@ function configurarEventosDOM() {
   const container = document.getElementById("containerChatPrivado");
   const corpoMensagens = document.getElementById("privadoCorpoMensagens");
   const btnScrollBottom = document.getElementById("privadoBtnScrollBottom");
-  const form = document.getElementById("privadoFormEnvio");
+const form = document.getElementById("privadoFormEnvio");
   const input = document.getElementById("privadoInputMsg");
+  const btnDenunciar = document.getElementById("btnDenunciarPrivado");
   const btnFechar = document.getElementById("btnFecharPrivado");
   const btnMinimizar = document.getElementById("btnMinimizarPrivado");
   const btnEnviar = document.getElementById("privadoBtnEnviar");
@@ -540,6 +564,102 @@ const ajustarAlturaTextareaPrivado = () => {
     encerrarChatPrivado(true);
   });
 
+const menuAcoes = document.getElementById("privadoMenuAcoes");
+  const btnPvAcaoBloquear = document.getElementById("btnPvAcaoBloquear");
+  const btnPvAcaoDenunciar = document.getElementById("btnPvAcaoDenunciar");
+
+  const fecharMenuAcoesPv = () => {
+    menuAcoes?.classList.add("hidden");
+  };
+
+  btnDenunciar?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    menuAcoes?.classList.toggle("hidden");
+  });
+
+  // Fecha o mini-menu ao clicar em qualquer outro ponto da janela ou da tela
+  container?.addEventListener("click", (e) => {
+    if (!e.target.closest("#privadoMenuAcoes") && !e.target.closest("#btnDenunciarPrivado")) {
+      fecharMenuAcoesPv();
+    }
+  });
+  document.addEventListener("click", fecharMenuAcoesPv);
+
+  // Opção 1: Bloquear usuário (somente para quem bloqueou)
+  btnPvAcaoBloquear?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fecharMenuAcoesPv();
+
+    const user = auth.currentUser;
+    if (!user) {
+      showToast("Você precisa estar logado para bloquear.");
+      return;
+    }
+
+    const alvoUid = outroUsuarioData?.uid;
+    const alvoNome = outroUsuarioData?.nome || "Usuário";
+    if (!alvoUid) {
+      showToast("Não foi possível identificar o usuário.");
+      return;
+    }
+
+    const bloqueou = await bloquearUsuarioParaMim(alvoUid);
+    if (bloqueou) {
+      showToast(`${alvoNome} foi bloqueado para você.`);
+      encerrarChatPrivado(true);
+    } else {
+      showToast("Não foi possível bloquear este usuário agora.");
+    }
+  });
+
+  // Opção 2: Denunciar (abre o modal único existente em bloqueio.js)
+  btnPvAcaoDenunciar?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fecharMenuAcoesPv();
+
+    const user = auth.currentUser;
+    if (!user) {
+      showToast("Você precisa estar logado para denunciar.");
+      return;
+    }
+
+    const alvoUid = outroUsuarioData?.uid;
+    if (!alvoUid) {
+      showToast("Não foi possível identificar o usuário.");
+      return;
+    }
+
+    const jaDenunciou = await usuarioJaFoiDenunciado(alvoUid);
+    if (jaDenunciou) {
+      showToast("Você já denunciou este usuário.");
+      encerrarChatPrivado(true);
+      return;
+    }
+
+    const reportBtn = document.getElementById("reportUserBtn");
+    if (reportBtn) {
+      reportBtn.setAttribute("data-target-uid", alvoUid);
+    }
+    if (window.appState) {
+      window.appState.currentViewedProfileId = alvoUid;
+    }
+
+const modalDenuncia =
+      document.getElementById("reportUserModal") ||
+      document.getElementById("reportModal");
+    if (modalDenuncia) {
+      resetarPosicaoArrasto();
+      container?.classList.add("minimizado");
+      modalDenuncia.dataset.origemDenuncia = "chat_privado";
+      modalDenuncia.classList.remove("hidden");
+      modalDenuncia.style.display = "flex";
+    }
+  });
+
+
   btnMinimizar?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -565,9 +685,13 @@ const ajustarAlturaTextareaPrivado = () => {
   let initialLeft = 0;
   let initialTop = 0;
 
-  const onPointerDown = (e) => {
+ const onPointerDown = (e) => {
     if (!container || !container.classList.contains("minimizado")) return;
-    if (e.target.closest("#btnFecharPrivado") || e.target.closest("#btnMinimizarPrivado")) return;
+    if (
+      e.target.closest("#btnFecharPrivado") ||
+      e.target.closest("#btnMinimizarPrivado") ||
+      e.target.closest("#btnDenunciarPrivado")
+    ) return;
 
     isDragging = true;
     hasMoved = false;
@@ -755,14 +879,9 @@ function abrirJanelaPrivadoVisual(avatar, nome) {
     };
     avatarEl.src = sanitizarAvatarPv(avatar);
   }
-  if (nomeEl) nomeEl.textContent = nome || "Usuário";
+if (nomeEl) nomeEl.textContent = nome || "Usuário";
   if (corpo) {
-    corpo.innerHTML = `
-      <div class="privado-aviso-seguranca">
-        <i class="bi bi-shield-check"></i>
-        <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
-      </div>
-    `;
+    corpo.innerHTML = getAvisoSegurancaHTML();
   }
 
   totalMensagensVistas = 0;
@@ -786,14 +905,9 @@ function fecharJanelaPrivadoVisual() {
     container.style.removeProperty("transform");
   }
 
-  const corpo = document.getElementById("privadoCorpoMensagens");
+const corpo = document.getElementById("privadoCorpoMensagens");
   if (corpo) {
-    corpo.innerHTML = `
-      <div class="privado-aviso-seguranca">
-        <i class="bi bi-shield-check"></i>
-        <span>"Mensagens temporárias: o histórico some ao fechar no X."</span>
-      </div>
-    `;
+    corpo.innerHTML = getAvisoSegurancaHTML();
   }
 
   mensagensNovasScrollPendentes = 0;
@@ -887,13 +1001,19 @@ export async function iniciarConversaPrivada(outroUid, outroNome, outroAvatar) {
     showToast("Usuário inválido para conversa privada.");
     return;
   }
-
-  if (user.uid === alvoUid) {
+if (user.uid === alvoUid) {
     showToast("Você não pode abrir privado com você mesmo.");
     return;
   }
 
+  const estaBloqueado = await usuarioEstaBloqueadoPorMim(alvoUid);
+  if (estaBloqueado) {
+    showToast("Você bloqueou este usuário.");
+    return;
+  }
+
   const wrapper = document.getElementById("message-input-wrapper");
+
   if (wrapper && wrapper.classList.contains("profile-locked")) {
     showToast("Complete seu perfil para chamar no privado.");
     document.dispatchEvent(new CustomEvent("chatdf:open-profile"));
@@ -1104,9 +1224,21 @@ export function monitorarSolicitacoesRecebidas(meuUid) {
     }
 
     // Ordena pelo timestamp mais recente
+  // Ordena pelo timestamp mais recente
     pendentes.sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0));
     const [remetenteUid, conviteRaw] = pendentes[pendentes.length - 1];
     const chatId = obterChatId(meuUid, remetenteUid);
+
+    // Bloqueia silenciosamente convites vindos de usuários já denunciados por você
+// Bloqueia silenciosamente convites vindos de usuários bloqueados ou denunciados por você
+    const remetenteBloqueado =
+      (await usuarioEstaBloqueadoPorMim(remetenteUid)) ||
+      (await usuarioJaFoiDenunciado(remetenteUid));
+    if (remetenteBloqueado) {
+      remove(ref(rtdb, `solicitacoes_pv/${meuUid}/${remetenteUid}`)).catch(() => {});
+      update(ref(rtdb, `conexoes_pv/${chatId}`), { status: "recusada" }).catch(() => {});
+      return;
+    }
 
     // Consulta a identidade oficial pelo UID usando os dados do convite como fallback seguro
     const perfilRemetente = await buscarPerfilOficialPorUid(

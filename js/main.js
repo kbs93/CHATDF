@@ -23,7 +23,7 @@ import {
   setSelectedInterests,
 } from "./curtidas.js";
 import { auth, db } from "./firebase-config.js";
-import { initMessages, sendMessage } from "./messages.js";
+import { getMessageById, initMessages, sendMessage } from "./messages.js";
 import {
   debounceUpdateRoomPresence,
   listenUserOnlineStatus,
@@ -65,7 +65,7 @@ export async function verificarEExpiraVipUsuario(userId, userData) {
         const resetData = {
           isVip: false,
           vipExpiresAt: 0,
-          vipNameColorType: "none",
+          vipNameColorType: "solid",
           vipNameColorSolid: "#1E293B",
           vipNameFont: "default",
           vipMsgColor: "#333333",
@@ -414,6 +414,10 @@ const loginModal = document.getElementById("loginModal");
 
 function abrirModalLogin() {
   if (!loginModal) return;
+  const checkboxTermos = document.getElementById("acceptTermsCheckbox");
+  const btnGoogle = document.getElementById("googleModalBtn");
+  if (checkboxTermos) checkboxTermos.checked = false;
+  if (btnGoogle && checkboxTermos) btnGoogle.disabled = true;
   loginModal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   document.body.style.touchAction = "none";
@@ -968,7 +972,8 @@ document
     const menu = document.getElementById("messageContextMenu");
     if (!menu) return;
 
-    const userId = menu.dataset.uid;
+    const msgData = getMessageById(menu.dataset.msgId);
+    const userId = msgData?.uid || "";
     menu.classList.add("hidden");
 
     if (!userId) {
@@ -991,9 +996,10 @@ document
     const menu = document.getElementById("messageContextMenu");
     if (!menu) return;
 
-    const targetUid = menu.dataset.uid;
-    const targetNome = menu.dataset.user;
     const msgId = menu.dataset.msgId;
+    const msgData = getMessageById(msgId);
+    const targetUid = msgData?.uid || "";
+    const targetNome = msgData?.user || menu.dataset.user;
 
     menu.classList.add("hidden");
 
@@ -1022,7 +1028,8 @@ document
     const reportUserBtn = document.getElementById("reportUserBtn");
 
     if (!menu || !reportUserModal) return;
-    const targetUid = menu.dataset.uid;
+    const msgData = getMessageById(menu.dataset.msgId);
+    const targetUid = msgData?.uid || "";
 
     if (!targetUid) {
       showToast("Não foi possível identificar o usuário desta mensagem.");
@@ -1052,6 +1059,8 @@ document
     reportUserModal.style.display = "flex";
   });
 
+
+
 // Fechamento correto do Modal de Denúncia (Botão X e Botão Cancela)
 const fecharModalDenuncia = (e) => {
   e?.preventDefault?.();
@@ -1065,12 +1074,6 @@ const fecharModalDenuncia = (e) => {
 
 document.getElementById("closeReportModalX")?.addEventListener("click", fecharModalDenuncia);
 document.getElementById("cancelReportBtn")?.addEventListener("click", fecharModalDenuncia);
-
-
-
-
-
-
 
 
 // Accordion Denúncia
@@ -1177,6 +1180,14 @@ const CIDADES_DF = [
   "Taguatinga S",
   "Varjão",
   "Vicente Pires",
+  "Valparaiso",
+  "Novo Gama",
+  "Cidade Ocidental",
+  "Luziânia",
+  "Planaltina de Goiás",
+  "Águas Lindas",
+  "Santo Antônio",
+
 ];
 
 function criarListaCidadesPerfil() {

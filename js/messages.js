@@ -87,10 +87,22 @@ function normalizeRoomId(room) {
   return ROOM_ALIASES[room] || room || "geral";
 }
 
+function escapeHTML(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 // CACHE / ESTADO
 const replyCache = new Map();
 const messagesState = [];
 const messagesMap = new Map();
+
+export function getMessageById(msgId) {
+  return messagesMap.get(msgId) || null;
+}
 // CONTROLES DE ENVIO
 let floodCount = 0;
 let floodResetTimeout = null;
@@ -106,16 +118,16 @@ function sanitizeMessageAvatar(photo) {
 
   const trimmed = photo.trim();
 
-  if (
+if (
     trimmed.includes("127.0.0.1") ||
     trimmed.includes("localhost") ||
     trimmed === "avatar.png" ||
     trimmed === "/avatar.png" ||
-    trimmed === "img/avatar.png"
+    trimmed === "img/avatar.png" ||
+    trimmed === "./img/avatar.png"
   ) {
     return DEFAULT_AVATAR;
   }
-
   return trimmed;
 }
 
@@ -407,11 +419,10 @@ function createMessageElement(msgId, msg, timestamp = "") {
   const div = document.createElement("div");
   div.classList.add("message");
   div.dataset.id = msgId;
-  div.dataset.uid = msg.uid || msg.user;
 
-  const ytId = extractYouTubeId(msg.text);
+ const ytId = extractYouTubeId(msg.text);
   const initialAvatar = sanitizeMessageAvatar(msg.photo || msg.avatar);
-  const cidade = msg.replyTo ? "" : msg.cidade || msg.city || "";
+  const cidade = msg.replyTo ? "" : escapeHTML(msg.cidade || msg.city || "");
 
   // Formatação VIP imediata usando os dados existentes da mensagem
   const {
@@ -448,27 +459,25 @@ function createMessageElement(msgId, msg, timestamp = "") {
   div.innerHTML = `
 <div class="message-click-area" style="display:flex;align-items:center;gap:6px;">
 <div class="message-avatar-wrap position-relative d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px; min-width: 40px; min-height: 40px; flex-shrink: 0; margin-right: 8px;">
-  <img 
-    src="${initialAvatar}" 
+<img 
+    src="${escapeHTML(initialAvatar)}" 
     class="user-photo"
     style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; margin: 0;"
-    onerror="this.src='./img/avatar.png'"
+    onerror="this.onerror=null; this.src='../img/avatar.png'"
   >
   <div class="avatar-frame position-absolute rounded-circle ${moldura !== "none" ? moldura : "d-none"}" style="top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; pointer-events: none; z-index: 2;"></div>
 </div>
-
 <div class="message-user-info">
 <div class="message-header">
 <b class="user-name message-author-name ${classeEfeitoNome}" style="${corInlineNome} ${fonteInlineNome} cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
-${msg.user || "Usuário"}${tagDiamante}${msg.user === "Kbsweb" ? "&nbsp;Adm" : ""}
+${escapeHTML(msg.user || "Usuário")}${tagDiamante}${msg.user === "Kbsweb" ? "&nbsp;Adm" : ""}
 </b>
 </div>
+
 ${cidade ? `<span class="user-city"><i class="icon-cidade bi bi-geo-alt"></i> ${cidade}</span>` : ""}
 </div>
 </div>
-
 <div class="reply-container"></div>
-
 <div>${content}</div>
 <div class="message-time">${timestamp}</div>
 `;
@@ -485,12 +494,11 @@ ${cidade ? `<span class="user-city"><i class="icon-cidade bi bi-geo-alt"></i> ${
 
       const vipAtual = formatarAutorVipChat(perfilAtualizado);
 
-      if (
-        imgEl &&
-        perfilAtualizado.photo &&
-        imgEl.src !== perfilAtualizado.photo
-      ) {
-        imgEl.src = perfilAtualizado.photo;
+   if (imgEl && perfilAtualizado.photo) {
+        const fotoSanitizada = sanitizeMessageAvatar(perfilAtualizado.photo);
+        if (imgEl.src !== fotoSanitizada) {
+          imgEl.src = fotoSanitizada;
+        }
       }
 
       if (frameEl) {
@@ -501,11 +509,10 @@ ${cidade ? `<span class="user-city"><i class="icon-cidade bi bi-geo-alt"></i> ${
             "avatar-frame position-absolute rounded-circle d-none";
         }
       }
-
       if (nameEl && perfilAtualizado.user) {
         nameEl.className = `user-name message-author-name ${vipAtual.classeEfeito}`;
         nameEl.style.cssText = `${vipAtual.corInline} ${vipAtual.fonteInline} cursor:pointer; display:inline-flex; align-items:center; gap:2px;`;
-        nameEl.innerHTML = `${perfilAtualizado.user}${vipAtual.tagDiamante}${perfilAtualizado.user === "Kbsweb" ? "&nbsp;Adm" : ""}`;
+        nameEl.innerHTML = `${escapeHTML(perfilAtualizado.user)}${vipAtual.tagDiamante}${perfilAtualizado.user === "Kbsweb" ? "&nbsp;Adm" : ""}`;
       }
     });
   }
@@ -551,7 +558,6 @@ ${cidade ? `<span class="user-city"><i class="icon-cidade bi bi-geo-alt"></i> ${
       menu.classList.remove("hidden");
 
       menu.dataset.msgId = msgId;
-      menu.dataset.uid = msg.uid || "";
       menu.dataset.user = msg.user;
       menu.dataset.text = msg.text;
     });
@@ -890,9 +896,9 @@ function renderPlainMessage(msg) {
   if (msg.denunciasContador && msg.denunciasContador >= 1) {
     return `<span class="msg-hidden" style=" font-style: italic; font-size: 1rem; font-weight: 400;"><i class="bi bi-emoji-frown"> Mensagem ocultada..</i></span>`;
   }
-  const long = msg.text.length > 200;
+const long = msg.text.length > 200;
   const color = msg.color || "#1E293B";
-  const textoFormatado = formatarTagsDfNoTexto(msg.text);
+  const textoFormatado = formatarTagsDfNoTexto(escapeHTML(msg.text));
 
   if (long) {
     return `
@@ -991,11 +997,11 @@ async function renderReply(msg) {
       `;
     } else {
       const short = d.text.length > 200 ? d.text.slice(0, 190) + "..." : d.text;
-      content = `<div class="quoted-text reply-text">${short}</div>`;
+      content = `<div class="quoted-text reply-text">${escapeHTML(short)}</div>`;
     }
   }
 
-  const safeRepliedAvatar = d.photo || d.avatar || "./img/avatar.png";
+  const safeRepliedAvatar = sanitizeMessageAvatar(d.photo || d.avatar);
   // borda lateral
   return `
     <div class="quoted-reply-box ${classeEfeitoReply}"
@@ -1008,10 +1014,10 @@ async function renderReply(msg) {
         width: fit-content;
         max-width: 100%;
       ">
-      <img src="${safeRepliedAvatar}" class="reply-user-avatar" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; margin-top: 2px;" onerror="this.src='./img/avatar.png'">
+      <img src="${escapeHTML(safeRepliedAvatar)}" class="reply-user-avatar" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; margin-top: 2px;" onerror="this.onerror=null; this.src='../img/avatar.png'">
       <div style="display: flex; flex-direction: column; overflow: hidden; flex-grow: 1; text-align: left;">
         <div class="quoted-header ${classeEfeitoReply}" style="${classeEfeitoReply ? "" : corInlineReply} ${fonteInlineReply} font-weight: 600; font-size: .97rem; text-align: left; width: fit-content; margin-bottom: 2px;">
-          ${d.user}
+          ${escapeHTML(d.user)}
         </div>
         <div style="display: flex; text-align: left; width: 100%;">
           ${content}
@@ -1592,9 +1598,10 @@ Verifica se a mensagem contém links genéricos HTTP/HTTPS não autorizados (dif
     return;
   }
 
+ let idOrganizado = "";
   try {
     const userColorChoice = userProfile?.vipMsgColor || "#1E293B";
-    const idOrganizado = gerarIdISO();
+    idOrganizado = gerarIdISO();
     let replyUserColor = null;
 
     /*====================================================================================================

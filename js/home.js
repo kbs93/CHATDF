@@ -3,8 +3,11 @@ import {
   onAuthStateChanged,
   signInWithPopup,
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { auth, provider, signOutUser } from "./firebase-app.js";
-
+import {
+  doc,
+  getDoc,
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { auth, db, provider, signOutUser } from "./firebase-config.js";
 const USER_AREA_CACHE_KEY = "chatdf_user_area_cache";
 const userArea = document.getElementById("userArea");
 const loginModal = document.getElementById("loginModal");
@@ -81,19 +84,57 @@ function renderUserArea(isLogged, name = "Usuário", photo = "./img/avatar.png")
 }
 
 // Restaura estado visual inicial instantaneamente pelo cache
+function sanitizarFotoHome(foto) {
+  if (!foto || typeof foto !== "string") return "./img/avatar.png";
+  const limpa = foto.trim();
+  if (
+    limpa.includes("127.0.0.1") ||
+    limpa.includes("localhost") ||
+    limpa === "../img/avatar.png" ||
+    limpa === "img/avatar.png"
+  ) {
+    return "./img/avatar.png";
+  }
+  return limpa;
+}
+
+// Restaura estado visual inicial instantaneamente pelo cache
 const cached = getUserCache();
-renderUserArea(!!cached?.isLoggedIn, cached?.profileName, cached?.profilePhoto);
+renderUserArea(
+  !!cached?.isLoggedIn,
+  cached?.profileName,
+  sanitizarFotoHome(cached?.profilePhoto),
+);
 
-// Observador Auth nativo (Sem Firestore no Index)
-onAuthStateChanged(auth, (user) => {
+// Observador Auth sincronizado com o perfil do Firestore
+onAuthStateChanged(auth, async (user) => {
   if (user) {
-    const nome = user.displayName || cached?.profileName || "Usuário";
-    const foto = user.photoURL || cached?.profilePhoto || "./img/avatar.png";
+    const cacheAtual = getUserCache();
+    let nome = cacheAtual?.profileName || user.displayName || "Usuário";
+    let foto = sanitizarFotoHome(
+      cacheAtual?.profilePhoto || user.photoURL || "./img/avatar.png",
+    );
 
-    saveUserCache({ isLoggedIn: true, uid: user.uid, profileName: nome, profilePhoto: foto });
     renderUserArea(true, nome, foto);
-
     fecharModalLogin();
+
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists()) {
+        const dados = snap.data();
+        nome = dados.nome || dados.name || nome;
+        foto = sanitizarFotoHome(dados.foto || dados.avatar || foto);
+        saveUserCache({
+          isLoggedIn: true,
+          uid: user.uid,
+          profileName: nome,
+          profilePhoto: foto,
+        });
+        renderUserArea(true, nome, foto);
+      }
+    } catch (err) {
+      console.warn("Não foi possível carregar foto do perfil na Home:", err);
+    }
   } else {
     localStorage.removeItem(USER_AREA_CACHE_KEY);
     renderUserArea(false);
@@ -101,8 +142,23 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // Controle do Modal de Login
+// Controle do Modal de Login e Checkbox de Termos
+const googleModalBtn = document.getElementById("googleModalBtn");
+const acceptTermsCheckbox = document.getElementById("acceptTermsCheckbox");
+
+function sincronizarBotaoGoogleHome() {
+  if (!googleModalBtn || !acceptTermsCheckbox) return;
+  googleModalBtn.disabled = !acceptTermsCheckbox.checked;
+}
+
+acceptTermsCheckbox?.addEventListener("change", sincronizarBotaoGoogleHome);
+
 function abrirModalLogin() {
   if (!loginModal) return;
+  if (acceptTermsCheckbox) {
+    acceptTermsCheckbox.checked = false;
+  }
+  sincronizarBotaoGoogleHome();
   loginModal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   document.body.style.touchAction = "none";
@@ -128,15 +184,20 @@ document.addEventListener("click", (e) => {
 });
 
 // Ação de Login Google dentro do Modal
-document.getElementById("googleModalBtn")?.addEventListener("click", async () => {
+googleModalBtn?.addEventListener("click", async () => {
+  if (acceptTermsCheckbox && !acceptTermsCheckbox.checked) {
+    return;
+  }
   if (googleLoginInProgress) return;
   googleLoginInProgress = true;
+  googleModalBtn.disabled = true;
   try {
     await signInWithPopup(auth, provider);
   } catch (err) {
     console.error("Erro no login:", err);
   } finally {
     googleLoginInProgress = false;
+    sincronizarBotaoGoogleHome();
   }
 });
 

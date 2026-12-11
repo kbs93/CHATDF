@@ -6,6 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 import {
   addDoc,
+  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -117,16 +118,13 @@ function exibirModalContaSuspensa(motivo) {
     `;
     modal.innerHTML = `
       <div style="background: #fff; width: 100%; max-width: 420px; border-radius: 20px; padding: 26px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.3);">
-        <div style="width: 58px; height: 58px; background: #fee2e2; color: #dc2626; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 14px;">
-          <i class="bi bi-shield-x"></i>
+        <div style="width: 58px; height: 58px;  color: #615e5e4d; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 95px; margin-bottom: 14px;">
+         <i class="bi bi-emoji-frown"></i>
         </div>
         <h4 style="font-size: 20px; font-weight: 700; color: #1e1b4b; margin-bottom: 8px;">Acesso Suspenso</h4>
-        <p style="font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 18px;">
-          Sua conta foi suspensa do Chat-DF por descumprimento das Diretrizes da Comunidade.
+        <p style="font-size: 14px; color: #555; line-height: 1.6; margin-bottom: 20px;">
+          Esta conta foi permanentemente suspensa do <strong>Chat-DF</strong> por violação grave dos Termos de Uso e das Diretrizes da Comunidade. O acesso às salas e recursos da plataforma está bloqueado.
         </p>
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; font-size: 13px; color: #64748b; margin-bottom: 20px;">
-          <strong>Motivo:</strong> ${motivo}
-        </div>
         <button id="closeBannedNoticeBtn" type="button" style="width: 100%; padding: 12px; background: #020641; color: #fff; border: none; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer;">
           Entendido
         </button>
@@ -134,12 +132,10 @@ function exibirModalContaSuspensa(motivo) {
     `;
     document.body.appendChild(modal);
 
-    document
-      .getElementById("closeBannedNoticeBtn")
-      ?.addEventListener("click", () => {
-        modal.remove();
-        window.location.href = "index.html";
-      });
+    document.getElementById("closeBannedNoticeBtn")?.addEventListener("click", () => {
+      modal.remove();
+      window.location.href = "../index.html";
+    });
   }
 }
 
@@ -184,11 +180,81 @@ export async function usuarioJaFoiDenunciado(targetUid) {
   } catch (err) {
     console.warn("Erro ao verificar histórico de denúncia:", err);
   }
+return false;
+}
+
+/**
+ * Verifica se o alvo está bloqueado individualmente pelo usuário logado (bloqueadosList)
+ */
+export async function usuarioEstaBloqueadoPorMim(targetUid) {
+  if (!auth.currentUser || !targetUid) return false;
+
+  const meuUid = auth.currentUser.uid;
+
+  // 1. Consulta o Firestore como fonte oficial e sincroniza o cache local
+  try {
+    const userSnap = await getDoc(doc(db, "users", meuUid));
+    if (userSnap.exists()) {
+      const lista = Array.isArray(userSnap.data().bloqueadosList)
+        ? userSnap.data().bloqueadosList
+        : [];
+      try {
+        localStorage.setItem(`bloqueados_${meuUid}`, JSON.stringify(lista));
+      } catch (e) {}
+      return lista.includes(targetUid);
+    }
+  } catch (err) {
+    console.warn("Erro ao verificar lista de bloqueados no Firestore:", err);
+  }
+
+  // 2. Fallback para cache local apenas se falhar a leitura no Firestore
+  try {
+    const localList = JSON.parse(
+      localStorage.getItem(`bloqueados_${meuUid}`) || "[]",
+    );
+    return localList.includes(targetUid);
+  } catch (e) {}
 
   return false;
 }
+/**
+ * Bloqueia um usuário exclusivamente para o usuário logado (salva em users/{meuUid}.bloqueadosList)
+ */
+export async function bloquearUsuarioParaMim(targetUid) {
+  if (!auth.currentUser || !targetUid) return false;
+  if (auth.currentUser.uid === targetUid) return false;
+
+  try {
+    const meuUid = auth.currentUser.uid;
+    const meuPerfilRef = doc(db, "users", meuUid);
+
+    await setDoc(
+      meuPerfilRef,
+      {
+        bloqueadosList: arrayUnion(targetUid),
+      },
+      { merge: true },
+    );
+
+    try {
+      const localList = JSON.parse(
+        localStorage.getItem(`bloqueados_${meuUid}`) || "[]",
+      );
+      if (!localList.includes(targetUid)) {
+        localList.push(targetUid);
+        localStorage.setItem(`bloqueados_${meuUid}`, JSON.stringify(localList));
+      }
+    } catch (e) {}
+
+    return true;
+  } catch (err) {
+    console.error("Erro ao bloquear usuário:", err);
+    return false;
+  }
+}
 
 export function initDenuncias() {
+ 
   const modalDenuncia =
     document.getElementById("reportUserModal") ||
     document.getElementById("reportModal");
@@ -198,8 +264,9 @@ export function initDenuncias() {
   const reasonInput = document.getElementById("reportReasonSelect");
   const reportBtn = document.getElementById("reportUserBtn");
 
-  const fecharModal = () => {
+const fecharModal = () => {
     if (modalDenuncia) {
+      delete modalDenuncia.dataset.origemDenuncia;
       modalDenuncia.style.display = "none";
       modalDenuncia.classList.add("hidden");
     }
@@ -304,7 +371,11 @@ export function initDenuncias() {
         .replace(/[^\wÀ-ÿ_-]/g, "");
       const docId = `denunciado_${nomeLimpoDenunciado}_${dataId}`;
 
-      // 4. Salva a denúncia na coleção incluindo o e-mail do infrator
+
+
+const origemDenuncia = modalDenuncia?.dataset?.origemDenuncia || "perfil_publico";
+
+      // 4. Salva a denúncia na coleção incluindo o e-mail do infrator e a origem
       await setDoc(doc(db, "denuncias_usuarios", docId), {
         reportedUid: targetUid,
         reportedName: targetName,
@@ -312,6 +383,7 @@ export function initDenuncias() {
         reporterUid: auth.currentUser.uid,
         reporterName: reporterName,
         reason: motivo,
+        origem: origemDenuncia,
         createdAt: serverTimestamp(),
       });
 
@@ -340,9 +412,18 @@ export function initDenuncias() {
         );
       } catch (e) {}
 
-      showToast("Denúncia enviada com sucesso.");
+      if (origemDenuncia === "chat_privado") {
+        const { encerrarChatPrivado } = await import("./privado.js");
+        encerrarChatPrivado(true);
+        showToast("Denúncia enviada e conversa encerrada.");
+      } else {
+        showToast("Denúncia enviada com sucesso.");
+      }
+
       fecharModal();
 
+
+  
       if (reportBtn) reportBtn.style.opacity = "0.5";
       const contextReportBtn = document.getElementById("contextReportBtn");
       if (contextReportBtn) contextReportBtn.style.opacity = "0.5";

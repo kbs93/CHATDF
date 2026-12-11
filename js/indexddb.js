@@ -88,29 +88,40 @@ async function fetchProfileFromFirestore(uid) {
     return null;
   }
 
+
+
+
+const isSubfolder =
+    window.location.pathname.includes("/salas/") ||
+    window.location.pathname.includes("/uso/");
+  const defaultAvatar = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
+
   try {
     const docRef = doc(db, "users", uid);
     const snap = await getDoc(docRef);
 
     if (!snap.exists()) {
-      return {
-        uid,
-        user: "Usuário",
-        photo: "./img/avatar.png",
-        cidade: "",
-        vipNameColorType: "solid",
-        vipNameColorSolid: "#1E293B",
-        vipNameFont: "default",
-        vipAvatarFrame: "none",
-        cachedAt: Date.now(),
-      };
+      return null;
     }
 
     const data = snap.data();
+    const nomeRemoto = data.nome || data.name || data.displayName || "";
+    const fotoBruta = data.foto || data.avatar || data.photoURL || "";
+    const fotoRemota =
+      !fotoBruta ||
+      fotoBruta === "./img/avatar.png" ||
+      fotoBruta === "img/avatar.png"
+        ? defaultAvatar
+        : fotoBruta;
+
+    if (!nomeRemoto) {
+      return null;
+    }
+
     return {
       uid,
-      user: data.nome || data.displayName || "Usuário",
-      photo: data.foto || data.avatar || data.photoURL || "./img/avatar.png",
+      user: nomeRemoto,
+      photo: fotoRemota,
       cidade: data.cidade || data.city || "",
       vipNameColorType: data.vipNameColorType || "solid",
       vipNameColorSolid: data.vipNameColorSolid || "#1E293B",
@@ -136,10 +147,22 @@ async function fetchProfileFromFirestore(uid) {
  * @returns {Promise<object>} Ficha consolidada do utilizador
  */
 export async function resolveUserProfile(uid, fallbackData = {}) {
+  const isSubfolder =
+    window.location.pathname.includes("/salas/") ||
+    window.location.pathname.includes("/uso/");
+  const defaultAvatar = isSubfolder ? "../img/avatar.png" : "./img/avatar.png";
+
+  const normalizePhoto = (p) => {
+    if (!p || p === "./img/avatar.png" || p === "img/avatar.png") {
+      return defaultAvatar;
+    }
+    return p;
+  };
+
   if (!uid) {
     return {
       user: fallbackData.user || "Usuário",
-      photo: fallbackData.photo || fallbackData.avatar || "./img/avatar.png",
+      photo: normalizePhoto(fallbackData.photo || fallbackData.avatar),
       cidade: fallbackData.cidade || "",
       vipNameColorType: fallbackData.vipNameColorType || "solid",
       vipNameColorSolid: fallbackData.vipNameColorSolid || "#1E293B",
@@ -148,18 +171,28 @@ export async function resolveUserProfile(uid, fallbackData = {}) {
     };
   }
 
-  // 1. Verificação na Memória RAM
+  // 1. Verificação na Memória RAM (ignora registros inválidos com nome "Usuário")
   if (memoryCache.has(uid)) {
-    return memoryCache.get(uid);
+    const cachedRam = memoryCache.get(uid);
+    if (cachedRam && cachedRam.user && cachedRam.user !== "Usuário") {
+      return { ...cachedRam, photo: normalizePhoto(cachedRam.photo) };
+    }
+    memoryCache.delete(uid);
   }
 
   // 2. Verificação no IndexedDB (Disco Local)
   const cachedIDB = await getProfileFromIDB(uid);
   const now = Date.now();
 
-  if (cachedIDB && now - cachedIDB.cachedAt < CACHE_TTL_MS) {
-    memoryCache.set(uid, cachedIDB);
-    return cachedIDB;
+  if (
+    cachedIDB &&
+    cachedIDB.user &&
+    cachedIDB.user !== "Usuário" &&
+    now - cachedIDB.cachedAt < CACHE_TTL_MS
+  ) {
+    const normalizedIDB = { ...cachedIDB, photo: normalizePhoto(cachedIDB.photo) };
+    memoryCache.set(uid, normalizedIDB);
+    return normalizedIDB;
   }
 
   // 3. Deduplicação de requisições ao Firestore
@@ -167,27 +200,34 @@ export async function resolveUserProfile(uid, fallbackData = {}) {
     return await pendingRequests.get(uid);
   }
 
-const fetchPromise = (async () => {
+  const fetchPromise = (async () => {
     const remoteProfile = await fetchProfileFromFirestore(uid);
-    
-    // Só grava no IndexedDB se o perfil veio confirmado do Firestore
-    if (remoteProfile) {
+
+    // Só grava no IndexedDB se o perfil veio confirmado e com nome válido do Firestore
+    if (remoteProfile && remoteProfile.user && remoteProfile.user !== "Usuário") {
       memoryCache.set(uid, remoteProfile);
       saveProfileToIDB(remoteProfile);
       pendingRequests.delete(uid);
       return remoteProfile;
     }
 
-    // Se o Firebase falhar momentaneamente, usa o cache local antigo ou o fallback provisório na memória RAM apenas
-    const tempProfile = cachedIDB || {
+    // Usa o dado que já veio na própria mensagem como fallback seguro
+    const tempProfile = {
       uid,
-      user: fallbackData.user || "Usuário",
-      photo: fallbackData.photo || fallbackData.avatar || "./img/avatar.png",
-      cidade: fallbackData.cidade || "",
-      vipNameColorType: fallbackData.vipNameColorType || "solid",
-      vipNameColorSolid: fallbackData.vipNameColorSolid || "#1E293B",
-      vipNameFont: fallbackData.vipNameFont || "default",
-      vipAvatarFrame: fallbackData.vipAvatarFrame || "none",
+      user: fallbackData.user || cachedIDB?.user || "Usuário",
+      photo: normalizePhoto(
+        fallbackData.photo || fallbackData.avatar || cachedIDB?.photo,
+      ),
+      cidade: fallbackData.cidade || cachedIDB?.cidade || "",
+      vipNameColorType:
+        fallbackData.vipNameColorType || cachedIDB?.vipNameColorType || "solid",
+      vipNameColorSolid:
+        fallbackData.vipNameColorSolid ||
+        cachedIDB?.vipNameColorSolid ||
+        "#1E293B",
+      vipNameFont: fallbackData.vipNameFont || cachedIDB?.vipNameFont || "default",
+      vipAvatarFrame:
+        fallbackData.vipAvatarFrame || cachedIDB?.vipAvatarFrame || "none",
       cachedAt: now,
     };
 
@@ -198,6 +238,10 @@ const fetchPromise = (async () => {
   pendingRequests.set(uid, fetchPromise);
   return await fetchPromise;
 }
+
+
+
+
 
 /**
  * Atualiza o cache local imediatamente caso o próprio utilizador altere o perfil.
